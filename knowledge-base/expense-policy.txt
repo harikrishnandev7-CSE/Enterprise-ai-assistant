@@ -1,0 +1,38 @@
+# ACME Corp - Enterprise Remote Work & Travel Expense Policy
+
+Document Version: 4.1
+Effective Date: January 1, 2026
+Applicability: Global Employees and Contractors
+
+1. PURPOSE & PRINCIPLES
+ACME Corp reimburses employees for reasonable, necessary, and documented business expenses incurred while conducting company business or working under approved remote/hybrid arrangements.
+
+2. REMOTE WORK EXPENSE REIMBURSEMENTS
+
+2.1 Internet Expense Reimbursements
+- Employees approved for regular remote or hybrid work arrangements are eligible for internet expense reimbursements.
+- The company provides a monthly internet reimbursement capped at $75 per month to cover high-speed home broadband expenses.
+- Employees must provide an itemized monthly telecommunications bill showing service address and proof of payment.
+- Reimbursements are processed through monthly payroll cycles once approved by the direct manager.
+
+2.2 Home Office Equipment Stipend
+- Newly hired full-time remote employees receive a one-time ergonomic home office setup stipend of up to $500.
+- Eligible expenses include external monitors, ergonomic chairs, standing desks, keyboards, and mice.
+
+3. BUSINESS TRAVEL & MEALS
+
+3.1 Transportation Guidelines
+- Standard commercial coach class reservations apply for domestic business itineraries under 6 hours.
+- Long-haul international itineraries exceeding 8 continuous hours require VP sign-off.
+- Ground transportation should utilize rideshare services (standard tier) or public transit whenever feasible.
+- Personal vehicle mileage for business travel is reimbursed at $0.67 per mile.
+
+3.2 Per Diem Meal Allowances
+- While traveling on approved business, employees receive a daily meal allowance of up to $65 per day ($15 breakfast, $20 lunch, $30 dinner).
+- Detailed, itemized receipts are required for any single meal expense exceeding $25. Alcohol is non-reimbursable unless part of an authorized client entertainment dinner.
+
+4. RECEIPT SUBMISSION & REIMBURSEMENT TIMELINE
+- Employees must submit all itemized expense receipts for business claims within 30 days of purchase or travel completion.
+- Submissions must be uploaded to the ACME Corp Finance Portal with cost center tags and business justifications.
+- Expense reports submitted past 60 days from purchase date will not be honored without written CFO sign-off.
+- Approved claims are reimbursed within 10 business days via direct deposit.

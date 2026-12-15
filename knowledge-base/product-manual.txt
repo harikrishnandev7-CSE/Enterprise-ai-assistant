@@ -1,0 +1,30 @@
+# ACME Corp - Enterprise Cloud Platform Product Manual & Service Level Agreement (SLA)
+
+Document Version: 6.4
+Effective Date: January 1, 2026
+Applicability: Enterprise Customers and Internal Technical Support
+
+1. PRODUCT OVERVIEW
+The ACME Enterprise Cloud Platform provides real-time streaming analytics, low-latency API gateways, and distributed event ingestion for enterprise workloads.
+
+2. SERVICE LEVEL AGREEMENT (SLA)
+- The platform guarantees 99.95% monthly uptime for all Enterprise tier subscribers.
+- Planned maintenance windows occur every second Sunday of the month between 02:00 UTC and 04:00 UTC, with 7 days prior notification sent via the Status Dashboard.
+
+3. SUPPORT TIERS & INCIDENT RESPONSE TIMES
+- Severity 1 (Critical Outage - Platform Inaccessible):
+  * Initial Response Time: Within 15 minutes.
+  * Status updates provided every 30 minutes until resolution.
+  * Available 24/7/365 for Enterprise Tier customers.
+- Severity 2 (Major Impairment - Core feature degraded with no workaround):
+  * Initial Response Time: Within 1 hour.
+- Severity 3 (Minor Defect - Workaround available):
+  * Initial Response Time: Within 4 business hours.
+- Severity 4 (General Inquiries and Documentation clarification):
+  * Initial Response Time: Within 1 business day.
+
+4. DATA BACKUP & DISASTER RECOVERY (DR)
+- Customer databases are snapshotted automatically every 6 hours.
+- Recovery Point Objective (RPO): Less than 15 minutes.
+- Recovery Time Objective (RTO): Less than 1 hour failover to warm secondary region.
+- All customer backup snapshots are encrypted with AES-256 keys managed via AWS KMS / Google Cloud KMS.

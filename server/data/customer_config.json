@@ -1,0 +1,14 @@
+{
+  "organization": "Acme Corporation",
+  "assistant_name": "Acme Knowledge Assistant",
+  "domains": [
+    "HR",
+    "Finance",
+    "IT"
+  ],
+  "max_input_length": 2000,
+  "rag_top_k": 3,
+  "grounding_threshold": 0.42,
+  "allow_unknown_answers": true,
+  "show_sources": true
+}

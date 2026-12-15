@@ -1,0 +1,30 @@
+# ACME Corp - Employee Handbook & Workplace Code of Conduct
+
+Document Version: 2.8
+Effective Date: January 1, 2026
+Applicability: Global Workforce
+
+1. WELCOME TO ACME CORP
+We believe in building world-class technology with integrity, respect, continuous innovation, and high operational excellence.
+
+2. WORKING HOURS & ATTENDANCE
+
+2.1 Standard Core Working Hours
+- ACME Corp operates under a standard 40-hour work week, Monday through Friday.
+- The standard core working hours for employees are 10:00 AM to 4:00 PM in the employee's local time zone.
+- During core working hours, employees are expected to be available on Slack and accessible for collaborative meetings and team standups.
+- Flexible scheduling outside of core working hours may be arranged with manager approval, provided the total weekly 40-hour expectation is fulfilled.
+
+2.2 Hybrid & Remote Work Framework
+- Employees categorized as hybrid are required to work from their designated regional office at least 2 days per week (typically Tuesday and Thursday).
+- Fully remote team members must maintain a quiet, distraction-free workspace with reliable high-speed broadband.
+
+3. EMPLOYMENT POLICIES & PROBATION PERIOD
+- All new full-time hires undergo an initial 90-day probationary review period.
+- A 30-day, 60-day, and 90-day progress check-in is conducted by the direct supervisor to align on key performance indicators (KPIs).
+- Upon successful completion of the 90 days, the employee transitions to regular permanent employment status.
+
+4. WORKPLACE CONDUCT & ZERO-TOLERANCE POLICIES
+- ACME Corp enforces a strict zero-tolerance policy against workplace harassment, discrimination, bullying, and retaliation.
+- Violations result in immediate investigation by People Operations and may lead to termination of employment.
+- Outside commercial engagements or moonlight contracting that conflict with ACME Corp business interests require written disclosure and approval from Legal.

@@ -1,0 +1,39 @@
+# ACME Corp - Employee Leave Policy
+
+Document Version: 3.2
+Effective Date: January 1, 2026
+Applicability: All Full-Time and Part-Time Employees
+
+1. PURPOSE & SCOPE
+The purpose of this Leave Policy is to outline the various categories of leave available to ACME Corp employees, ensuring a healthy work-life balance while maintaining operational continuity.
+
+2. CATEGORIES OF LEAVE
+
+2.1 Casual Leave (CL)
+- Full-time employees are entitled to 12 days of paid casual leave per calendar year.
+- Casual leave is credited on January 1st of each calendar year. For new employees joining mid-year, casual leave is calculated on a pro-rata basis.
+- Casual leave is intended for unanticipated personal matters, family events, or short personal emergencies.
+- Casual leave cannot be carried forward to the subsequent calendar year and will lapse if unused by December 31st.
+- Casual leave cannot be encashed.
+- A maximum of 3 consecutive casual leave days may be availed at any single time unless approved by the Department Head.
+
+2.2 Sick Leave (SL)
+- All regular employees are entitled to 10 days of paid sick leave per year.
+- Sick leave is intended exclusively for illness, medical appointments, or recovery from injury.
+- If sick leave exceeds two consecutive working days, an official medical certificate signed by a licensed healthcare provider must be submitted to HR.
+- Unused sick leave can be accumulated up to a maximum ceiling of 30 days.
+
+2.3 Earned / Annual Vacation Leave (EL)
+- Employees accrue 1.25 days of earned leave per month of service (15 days annually).
+- Annual vacation leaves require a minimum of 14 calendar days prior notice and written manager approval.
+- Up to 10 unused earned leave days may be carried over into the next calendar year.
+
+2.4 Parental and Maternity / Paternity Leave
+- Primary caregivers are eligible for 16 weeks of fully paid maternity leave.
+- Secondary caregivers are entitled to 4 weeks of fully paid paternity/partner leave.
+
+3. LEAVE APPLICATION & APPROVAL PROCESS
+- All leave requests must be submitted through the ACME Corp Employee HR Portal (HRMS).
+- Planned leaves should be submitted at least 48 hours in advance.
+- In case of unplanned illness or emergency casual leave, the employee must inform their reporting manager by 9:30 AM on the day of absence.
+- Leave requests without manager approval within 48 hours will be automatically escalated to the Department Director.

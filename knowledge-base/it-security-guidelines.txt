@@ -1,0 +1,36 @@
+# ACME Corp - IT Security Guidelines & Acceptable Use Policy
+
+Document Version: 5.0
+Effective Date: January 1, 2026
+Applicability: All Employees, Contractors, and Third-Party System Users
+
+1. PURPOSE & OBJECTIVE
+To safeguard ACME Corp digital assets, intellectual property, customer data, and computing infrastructure from unauthorized access, cyber threats, and security breaches.
+
+2. AUTHENTICATION & ACCESS CONTROL
+
+2.1 Password Requirements
+Under ACME Corp IT security guidelines, all user account passwords must adhere to the following mandatory standards:
+- Length: Passwords must be at least 12 characters long (16+ characters recommended for administrative access).
+- Complexity: Passwords must contain a combination of at least one uppercase letter, one lowercase letter, one numeric digit, and one special character (!@#$%^&*).
+- Expiration: Passwords expire every 90 days. Users are prompted to establish a new password 7 days before expiry.
+- History: Users cannot reuse any of their previous 6 passwords.
+- Storage: Passwords must never be written down, shared with colleagues, or stored in unencrypted plaintext files. Use the approved enterprise password manager (1Password).
+
+2.2 Multi-Factor Authentication (MFA)
+- Multi-Factor Authentication (MFA) is strictly mandatory on all corporate accounts, email, code repositories, and cloud dashboards.
+- Preferred MFA method is hardware security keys (YubiKey) or time-based one-time password (TOTP) authenticator apps. SMS-based 2FA is prohibited for privileged infrastructure access.
+
+3. NETWORK ACCESS & REMOTE WORK SECURITY
+
+3.1 Virtual Private Network (VPN)
+- Whenever working remotely or connecting via public/untrusted Wi-Fi (such as cafes, airports, hotels), employees must connect through the official ACME Enterprise VPN before accessing internal servers, staging environments, or internal portals.
+- Split-tunneling is disabled by policy to maintain end-to-end telemetry and intrusion prevention.
+
+3.2 Device Security & Encryption
+- All company-provided laptops must maintain full-disk encryption (BitLocker / FileVault) enabled at all times.
+- Screens must be locked automatically after 5 minutes of inactivity.
+- Installing unauthorized commercial software or torrent utilities on company machines is strictly prohibited.
+
+4. INCIDENT REPORTING & SECURITY HOTLINE
+- Any suspected phishing attempt, lost laptop, credential compromise, or ransomware anomaly must be reported immediately to security@acme.corp or the IT Hotline (ext. 4444) within 1 hour of occurrence.

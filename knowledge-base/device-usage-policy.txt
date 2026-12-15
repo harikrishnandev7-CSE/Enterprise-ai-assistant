@@ -1,0 +1,23 @@
+# ACME Corp - Device Usage & Hardware Security Policy
+
+Document Version: 4.0
+Effective Date: January 1, 2026
+Domain: IT
+Applicability: All Employees and Contractors with ACME Assets
+
+1. CORPORATE DEVICE OWNERSHIP & USE
+All laptops, mobile phones, and peripherals issued by ACME Corp remain the sole property of the company. Corporate devices must be used primarily for business-related activities. Incidental personal use is permitted provided it does not compromise corporate security or violate acceptable use standards.
+
+2. DEVICE ENCRYPTION & LOCKING
+- Full-disk encryption (BitLocker for Windows machines, FileVault for macOS systems) must remain enabled and active at all times.
+- Automated screen timeout is enforced by MDM profile: screens must automatically lock after 5 minutes of inactivity.
+- Devices must not be left unattended in public venues, unlocked vehicles, or unmonitored airport terminals.
+
+3. SOFTWARE INSTALLATION & PERMITTED APPLICATIONS
+- Employees may only install software approved by ACME IT Security or available through the Company Self-Service Portal.
+- Prohibited software includes peer-to-peer file sharing clients, unauthorized cryptocurrency miners, and unverified browser extensions.
+- Administrative privileges are granted on a temporary, role-dependent basis via just-in-time access approval.
+
+4. LOST OR STOLEN DEVICE REPORTING
+- If a company laptop or mobile device is lost, stolen, or compromised, the employee must report the incident to security@acme.corp and the IT Hotline (ext. 4444) within 1 hour.
+- IT Security retains the right to initiate remote cryptographic wipe commands on any lost or compromised corporate device.

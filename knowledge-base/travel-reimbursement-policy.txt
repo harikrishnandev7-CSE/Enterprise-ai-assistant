@@ -1,0 +1,24 @@
+# ACME Corp - Travel Reimbursement Policy
+
+Document Version: 2.4
+Effective Date: February 1, 2026
+Domain: Finance
+Applicability: All Traveling Personnel and Contractors
+
+1. PURPOSE & PRE-APPROVAL
+This policy defines the rules and procedures for claiming business travel reimbursements at ACME Corp. All domestic and international business travel must be pre-approved by the employee's Department Head at least 14 days prior to departure.
+
+2. LODGING & ACCOMMODATIONS
+- Hotel Accommodations: Standard corporate rate rooms up to $220/night in standard metropolitan areas, or up to $300/night in high-cost cities (e.g., New York, San Francisco, London).
+- Incidental personal charges such as hotel mini-bar, in-room pay-per-view movies, or spa treatments are strictly non-reimbursable.
+- Conference lodging must utilize corporate event discount codes whenever available.
+
+3. MEALS & PER DIEM
+- The daily meal allowance while traveling on business is capped at $65/day ($15 breakfast, $20 lunch, $30 dinner).
+- Single meal purchases exceeding $25 require an itemized restaurant receipt showing individual line items.
+- Gratuity/tips up to 20% are reimbursable as part of the overall daily per diem cap.
+
+4. REIMBURSEMENT WORKFLOW
+- How expense reimbursement works: Employees must submit all travel expense claims through the ACME Finance Portal within 30 days of trip completion.
+- Each claim must include digital copies of itemized receipts, travel authorization code, and a brief business purpose summary.
+- Approved claims are reimbursed through the employee's payroll direct deposit within 10 business days.

@@ -1,0 +1,28 @@
+# ACME Corp - Remote Work Policy
+
+Document Version: 3.2
+Effective Date: January 15, 2026
+Domain: HR
+Applicability: All Full-Time and Part-Time Employees
+
+1. PURPOSE & ELIGIBILITY
+ACME Corp supports hybrid and flexible remote work arrangements to foster employee well-being and productivity. Full-time employees who have successfully completed their 90-day probationary period are eligible to apply for remote or hybrid status with manager approval.
+
+2. WORK SCHEDULE & CORE HOURS
+- Employees on remote or hybrid schedules are required to be available and responsive during standard company core working hours: 10:00 AM to 4:00 PM local time.
+- All remote team members must attend scheduled departmental standups, team syncs, and company all-hands meetings via official video conferencing.
+- Calendar availability and Slack status must accurately reflect working hours and away status.
+
+3. HOME WORKSPACE & SECURITY STANDARDS
+- Employees must maintain a quiet, secure, and ergonomically safe home work environment.
+- Confidential client conversations and internal reviews must not be conducted in open public spaces without privacy headsets.
+- Connecting to public unencrypted Wi-Fi networks is prohibited without activating the ACME Enterprise VPN.
+
+4. EQUIPMENT & WORKPLACE EXPENSES
+- ACME provides a standard enterprise laptop, security token, and peripherals.
+- Remote employees may request the ergonomic home office equipment stipend of up to $500 as specified in the Finance Expense Policy.
+- Internet connectivity is reimbursed up to $75 monthly upon receipt submission.
+
+5. PERFORMANCE & POLICY ADHERENCE
+- Remote work arrangements are subject to regular quarterly managerial performance reviews.
+- Failure to maintain responsiveness, security compliance, or deliverable standards may result in revocation of remote work privileges.
