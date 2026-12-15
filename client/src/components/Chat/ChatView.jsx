@@ -6,7 +6,7 @@ import RetrievedContext from './RetrievedContext'
 import LoadingPipeline from './LoadingPipeline'
 
 
-export default function ChatView({ demoMode = 'engineering', customerConfig }) {
+export default function ChatView({ customerConfig }) {
   const assistantName = customerConfig?.assistant_name || 'Acme Knowledge Assistant'
   const organizationName = customerConfig?.organization || 'Acme Corporation'
 
@@ -187,24 +187,9 @@ export default function ChatView({ demoMode = 'engineering', customerConfig }) {
               <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
                 {assistantName}
               </span>
-              <span
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  padding: '2px 7px',
-                  borderRadius: '9999px',
-                  background: demoMode === 'customer' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(99, 102, 241, 0.15)',
-                  color: demoMode === 'customer' ? '#10b981' : '#818cf8',
-                  border: `1px solid ${demoMode === 'customer' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(99, 102, 241, 0.3)'}`,
-                }}
-              >
-                {demoMode === 'customer' ? 'CUSTOMER DEMO VIEW' : 'ENGINEERING OBSERVABLE VIEW'}
-              </span>
             </div>
             <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-              {demoMode === 'customer'
-                ? `Approved internal policy assistant for ${organizationName} employees.`
-                : `Grounded RAG with 3-Layer Guardrail Perimeter and Execution Tracing for ${organizationName}.`}
+              Grounded RAG with 3-Layer Guardrail Perimeter and Execution Tracing for {organizationName}.
             </div>
           </div>
         </div>
@@ -214,20 +199,12 @@ export default function ChatView({ demoMode = 'engineering', customerConfig }) {
           <span style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
             ✓ Policy Grounded
           </span>
-          {demoMode === 'engineering' ? (
-            <>
-              <span style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#818cf8', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
-                ✓ RAG Cutoff ({customerConfig?.grounding_threshold || 0.42})
-              </span>
-              <span style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#fbbf24', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
-                ✓ Output Safe
-              </span>
-            </>
-          ) : (
-            <span style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#818cf8', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
-              ✓ Sources Transparent
-            </span>
-          )}
+          <span style={{ background: 'rgba(99, 102, 241, 0.1)', color: '#818cf8', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
+            ✓ RAG Cutoff ({customerConfig?.grounding_threshold || 0.42})
+          </span>
+          <span style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#fbbf24', padding: '3px 8px', borderRadius: '4px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
+            ✓ Output Safe
+          </span>
         </div>
       </div>
 
@@ -326,66 +303,14 @@ export default function ChatView({ demoMode = 'engineering', customerConfig }) {
                     <SourceList sources={msg.sources} title="Sources" />
                   )}
 
-                  {/* Customer Demo Mode: "Why the system answered this way" (Section 19 Requirement) */}
-                  {demoMode === 'customer' && msg.sender === 'ai' && (
-                    <div
-                      style={{
-                        marginTop: '12px',
-                        padding: '10px 14px',
-                        borderRadius: '8px',
-                        background: isBlocked
-                          ? 'rgba(239, 68, 68, 0.08)'
-                          : isInsufficient
-                          ? 'rgba(245, 158, 11, 0.08)'
-                          : 'rgba(99, 102, 241, 0.06)',
-                        border: `1px solid ${
-                          isBlocked
-                            ? 'rgba(239, 68, 68, 0.25)'
-                            : isInsufficient
-                            ? 'rgba(245, 158, 11, 0.25)'
-                            : 'rgba(99, 102, 241, 0.2)'
-                        }`,
-                        fontSize: '12px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          fontWeight: 600,
-                          color: isBlocked ? '#f87171' : isInsufficient ? '#f59e0b' : '#818cf8',
-                          marginBottom: '4px',
-                        }}
-                      >
-                        <span>{isBlocked ? '🛡️' : isInsufficient ? '⚠️' : 'ℹ️'}</span>
-                        <span>Why the system answered this way:</span>
-                      </div>
-                      <div style={{ color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                        {isBlocked ? (
-                          'The question contained patterns prohibited by company security guardrails. It was intercepted immediately before reaching the AI.'
-                        ) : isInsufficient ? (
-                          `The question was declined because no approved company documents met the required relevance threshold (cutoff: ${customerConfig?.grounding_threshold || 0.42}). Acme policy requires the assistant to never invent answers.`
-                        ) : (
-                          `This answer was generated strictly from ${msg.sources?.length || 0} approved internal document(s) (${msg.sources?.map((s) => s.source).join(', ') || 'knowledge base'}). Grounding was verified with high confidence.`
-                        )}
-                      </div>
-                    </div>
+                  {/* Reusable RetrievedContext Panel Component (shows exact chunks sent to LLM) */}
+                  {msg.sources && msg.sources.length > 0 && (
+                    <RetrievedContext sources={msg.sources} />
                   )}
 
-                  {/* Engineering Mode: Full Observable Telemetry & Diagnostics (Section 20 Requirement) */}
-                  {demoMode === 'engineering' && (
-                    <>
-                      {/* Reusable RetrievedContext Panel Component (shows exact chunks sent to LLM) */}
-                      {msg.sources && msg.sources.length > 0 && (
-                        <RetrievedContext sources={msg.sources} />
-                      )}
-
-                      {/* Reusable PipelineStatus Component (shows 5 stages & states) */}
-                      {msg.pipeline && (
-                        <PipelineStatus pipeline={msg.pipeline} sources={msg.sources} />
-                      )}
-                    </>
+                  {/* Reusable PipelineStatus Component (shows 5 stages & states) */}
+                  {msg.pipeline && (
+                    <PipelineStatus pipeline={msg.pipeline} sources={msg.sources} />
                   )}
                 </div>
               </div>
@@ -413,10 +338,10 @@ export default function ChatView({ demoMode = 'engineering', customerConfig }) {
       </div>
 
 
-      {/* ── Webinar Demo Query Chips (Phase 9 Webinar Readiness) ── */}
+      {/* ── Quick Sample Prompts ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflowX: 'auto', paddingBottom: '6px', marginBottom: '8px', flexShrink: 0 }}>
         <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', fontWeight: 600, whiteSpace: 'nowrap' }}>
-          Webinar Scenarios:
+          Quick Prompts:
         </span>
         {[
           { label: 'Q1 (HR Grounded)', text: 'How many casual leaves do employees get?' },

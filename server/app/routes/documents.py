@@ -22,11 +22,12 @@ HTTP Status Codes used:
   500 Server Error  — Unexpected backend failure
 """
 
-from fastapi import APIRouter, File, UploadFile, Form, HTTPException
+from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException
 from typing import Optional
 
 from app.models.errors import ErrorCode
 from app.services import document_processor
+from app.services.auth_service import require_role
 
 # Create a router — this is FastAPI's way of grouping related endpoints
 router = APIRouter(
@@ -42,7 +43,8 @@ router = APIRouter(
 @router.post("/upload", status_code=201)
 async def upload_document(
     file: UploadFile = File(...),
-    domain: Optional[str] = Form("HR")
+    domain: Optional[str] = Form("HR"),
+    _user: dict = Depends(require_role("admin")),
 ):
     """
     Upload a PDF or TXT document, process it with domain classification, and return the result.
@@ -83,6 +85,7 @@ async def upload_document(
         "file_type":   processed["file_type"],
         "chunk_count": processed["chunk_count"],
         "status":      processed["status"],
+        "security_status": processed.get("security_status", "CLEAN"),
         "uploaded_at": processed["uploaded_at"],
     }
 
@@ -92,7 +95,7 @@ async def upload_document(
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("")
-def get_all_documents():
+def get_all_documents(_user: dict = Depends(require_role("admin", "user"))):
     """
     Return a list of all processed documents (metadata only, no chunks).
     The frontend uses this to populate the document list.
@@ -106,7 +109,7 @@ def get_all_documents():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/{document_id}")
-def get_document(document_id: str):
+def get_document(document_id: str, _user: dict = Depends(require_role("admin", "user"))):
     """
     Return the full detail of one document, including all its chunks.
     This is used by the Document Detail view in the frontend.
@@ -125,7 +128,7 @@ def get_document(document_id: str):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.delete("/{document_id}", status_code=200)
-def delete_document(document_id: str):
+def delete_document(document_id: str, _user: dict = Depends(require_role("admin"))):
     """
     Delete a document — removes both the processed JSON and the uploaded file.
     Returns 404 if the document does not exist.

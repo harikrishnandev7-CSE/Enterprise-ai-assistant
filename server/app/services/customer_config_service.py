@@ -18,10 +18,14 @@ Stored in server/data/customer_config.json for persistence without requiring a f
 
 import json
 import logging
+import threading
 from pathlib import Path
 from typing import Dict, Any
 
+from app.services.storage_utils import atomic_write_text
+
 logger = logging.getLogger("enterprise_ai.customer_config")
+_config_lock = threading.Lock()
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # server/
 CONFIG_FILE = BASE_DIR / "data" / "customer_config.json"
@@ -158,35 +162,35 @@ CUSTOMER_SCENARIO: Dict[str, Any] = {
 
 def get_customer_config() -> Dict[str, Any]:
     """Retrieve current customer configuration, creating default if not found."""
-    if not CONFIG_FILE.exists():
-        try:
-            CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
-            CONFIG_FILE.write_text(json.dumps(DEFAULT_CONFIG, indent=2, ensure_ascii=False), encoding="utf-8")
-        except Exception as exc:
-            logger.warning("Could not write default customer config: %s", exc)
-        return dict(DEFAULT_CONFIG)
+    with _config_lock:
+        if not CONFIG_FILE.exists():
+            try:
+                atomic_write_text(CONFIG_FILE, json.dumps(DEFAULT_CONFIG, indent=2, ensure_ascii=False))
+            except Exception as exc:
+                logger.warning("Could not write default customer config: %s", exc)
+            return dict(DEFAULT_CONFIG)
 
-    try:
-        content = CONFIG_FILE.read_text(encoding="utf-8")
-        data = json.loads(content)
-        # Merge with defaults in case keys were added
-        merged = {**DEFAULT_CONFIG, **data}
-        return merged
-    except Exception as exc:
-        logger.warning("Error reading customer config file: %s. Using defaults.", exc)
-        return dict(DEFAULT_CONFIG)
+        try:
+            content = CONFIG_FILE.read_text(encoding="utf-8")
+            data = json.loads(content)
+            merged = {**DEFAULT_CONFIG, **data}
+            return merged
+        except Exception as exc:
+            logger.warning("Error reading customer config file: %s. Using defaults.", exc)
+            return dict(DEFAULT_CONFIG)
 
 
 def save_customer_config(new_config: Dict[str, Any]) -> Dict[str, Any]:
     """Validate and persist new customer configuration."""
-    if CONFIG_FILE.exists():
-        try:
-            content = CONFIG_FILE.read_text(encoding="utf-8")
-            current = {**DEFAULT_CONFIG, **json.loads(content)}
-        except Exception:
+    with _config_lock:
+        if CONFIG_FILE.exists():
+            try:
+                content = CONFIG_FILE.read_text(encoding="utf-8")
+                current = {**DEFAULT_CONFIG, **json.loads(content)}
+            except Exception:
+                current = dict(DEFAULT_CONFIG)
+        else:
             current = dict(DEFAULT_CONFIG)
-    else:
-        current = dict(DEFAULT_CONFIG)
 
     # Validate and sanitize values
     if "organization" in new_config and str(new_config["organization"]).strip():
@@ -225,10 +229,9 @@ def save_customer_config(new_config: Dict[str, Any]) -> Dict[str, Any]:
     if "domains" in new_config and isinstance(new_config["domains"], list):
         current["domains"] = [str(d).strip() for d in new_config["domains"] if str(d).strip()]
 
-    CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(json.dumps(current, indent=2, ensure_ascii=False), encoding="utf-8")
-    logger.info("Saved updated customer configuration: %s", current)
-    return current
+        atomic_write_text(CONFIG_FILE, json.dumps(current, indent=2, ensure_ascii=False))
+        logger.info("Saved updated customer configuration: %s", current)
+        return current
 
 
 def get_customer_scenario() -> Dict[str, Any]:

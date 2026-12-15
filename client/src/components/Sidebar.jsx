@@ -22,7 +22,6 @@ import React from 'react'
 const NAV_ITEMS = [
   { id: 'overview',   label: 'Overview',             icon: '📊', badge: null },
   { id: 'assistant',  label: 'AI Assistant',         icon: '💬', badge: 'LLM' },
-  { id: 'fde',        label: 'FDE Workspace',        icon: '💼', badge: 'PHASE 8' },
   { id: 'knowledge',  label: 'Knowledge Base',       icon: '📁', badge: null },
   { id: 'retrieval',  label: 'Retrieval Playground', icon: '⚡', badge: 'RAG' },
   { id: 'guardrails', label: 'Guardrails',           icon: '🛡️', badge: 'SAFETY' },
@@ -32,7 +31,7 @@ const NAV_ITEMS = [
 export default function Sidebar({ activeNav, onNavChange, connectionStatus = 'connected', kbReady = true, customerConfig, isOpen = false, onClose }) {
   const isBackendConnected = connectionStatus === 'connected'
   const orgName = customerConfig?.organization || 'ENTERPRISE AI'
-  const subName = customerConfig?.assistant_name ? 'Customer Implementation' : 'Forward Deployed Demo'
+  const subName = 'Knowledge Assistant'
 
   return (
     <aside

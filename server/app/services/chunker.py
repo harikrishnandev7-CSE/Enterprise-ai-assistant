@@ -47,34 +47,32 @@ CHUNK_OVERLAP = 100   # Characters repeated at the boundary between chunks
 MIN_CHUNK_LENGTH = 50
 
 
-def create_chunks(text: str, document_slug: str) -> list[dict]:
+def create_chunks(
+    text: str,
+    document_slug: str,
+    start_index: int = 1,
+    page: int | None = None,
+) -> list[dict]:
     """
     Split a long text string into overlapping chunks.
 
     Args:
-        text:          The full cleaned text of the document.
+        text:          The full cleaned text of the document (or page).
         document_slug: A URL-safe version of the filename used to build chunk IDs
                        e.g. "leave-policy" → chunks get IDs "leave-policy-001", etc.
+        start_index:   Starting 1-based chunk number for sequential IDs across pages.
+        page:          Optional 1-based PDF page number for provenance tracking.
 
     Returns:
         A list of dicts, each with:
-          { "id": "leave-policy-001", "text": "..." }
-
-    Algorithm:
-        We use a simple sliding-window approach:
-        1. Start at position 0.
-        2. Take CHUNK_SIZE characters → that is one chunk.
-        3. Move forward by (CHUNK_SIZE - CHUNK_OVERLAP) characters.
-        4. Repeat until we reach the end of the text.
-
-        We try to break at sentence boundaries (". ") so chunks feel natural.
+          { "id": "leave-policy-001", "text": "...", "page": Optional[int] }
     """
     if not text or not text.strip():
         return []
 
     chunks = []
     start = 0
-    chunk_number = 1
+    chunk_number = start_index
 
     while start < len(text):
         end = start + CHUNK_SIZE
@@ -92,10 +90,13 @@ def create_chunks(text: str, document_slug: str) -> list[dict]:
         # Skip chunks that are too short to be meaningful
         if len(chunk_text) >= MIN_CHUNK_LENGTH:
             chunk_id = f"{document_slug}-{chunk_number:03d}"
-            chunks.append({
+            chunk_entry = {
                 "id": chunk_id,
                 "text": chunk_text,
-            })
+            }
+            if page is not None:
+                chunk_entry["page"] = page
+            chunks.append(chunk_entry)
             chunk_number += 1
 
         # Slide forward, but step back by CHUNK_OVERLAP so the next
@@ -108,6 +109,31 @@ def create_chunks(text: str, document_slug: str) -> list[dict]:
         start += step
 
     return chunks
+
+
+def create_page_aware_chunks(
+    pages: list[tuple[int, str]],
+    document_slug: str,
+) -> list[dict]:
+    """
+    Chunk a multi-page document page-by-page so every chunk preserves its exact
+    source page number and receives a globally sequential chunk ID.
+    """
+    all_chunks = []
+    next_index = 1
+    for page_num, page_text in pages:
+        cleaned = (page_text or "").strip()
+        if not cleaned:
+            continue
+        page_chunks = create_chunks(
+            cleaned,
+            document_slug=document_slug,
+            start_index=next_index,
+            page=page_num,
+        )
+        all_chunks.extend(page_chunks)
+        next_index += len(page_chunks)
+    return all_chunks
 
 
 def make_document_slug(filename: str) -> str:

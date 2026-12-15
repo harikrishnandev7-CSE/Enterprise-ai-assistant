@@ -10,9 +10,11 @@ Provides:
   GET /api/customer/domains   → List recognized customer knowledge domains
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from typing import List, Optional, Any
+
+from app.services.auth_service import require_role
 
 from app.services.customer_config_service import (
     get_customer_config,
@@ -20,7 +22,7 @@ from app.services.customer_config_service import (
     get_customer_scenario,
 )
 
-router = APIRouter(prefix="/api/customer", tags=["Customer Configuration & FDE Simulation"])
+router = APIRouter(prefix="/api/customer", tags=["Customer Configuration"])
 
 
 class CustomerConfigUpdate(BaseModel):
@@ -35,13 +37,13 @@ class CustomerConfigUpdate(BaseModel):
 
 
 @router.get("/config", summary="Retrieve Acme Corporation customer configuration")
-def get_config_endpoint():
+def get_config_endpoint(_user: dict = Depends(require_role("admin", "user"))):
     """Returns the current active customer configuration without editing source code."""
     return get_customer_config()
 
 
 @router.put("/config", summary="Update customer configuration settings")
-def update_config_endpoint(payload: CustomerConfigUpdate):
+def update_config_endpoint(payload: CustomerConfigUpdate, _user: dict = Depends(require_role("admin"))):
     """
     Update supported customer configuration values.
     Changes immediately take effect in the backend RAG and Guardrail execution paths.
@@ -56,13 +58,13 @@ def update_config_endpoint(payload: CustomerConfigUpdate):
 
 
 @router.get("/scenario", summary="Get FDE customer implementation scenario data")
-def get_scenario_endpoint():
+def get_scenario_endpoint(_user: dict = Depends(require_role("admin", "user"))):
     """Returns requirements, engineering controls, customer feedback simulation, and lifecycle stages."""
     return get_customer_scenario()
 
 
 @router.get("/domains", summary="List configured customer knowledge domains")
-def get_domains_endpoint():
+def get_domains_endpoint(_user: dict = Depends(require_role("admin", "user"))):
     config = get_customer_config()
     domains = config.get("domains", ["HR", "Finance", "IT"])
     return {

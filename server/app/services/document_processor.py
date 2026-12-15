@@ -29,8 +29,11 @@ from typing import List, Dict, Any, Optional
 
 from pypdf import PdfReader
 
-from app.services.chunker import create_chunks, make_document_slug
+from app.services.chunker import create_chunks, create_page_aware_chunks, make_document_slug
 from app.services.embedding_service import get_embeddings
+from app.services.bm25_service import invalidate_bm25_cache
+from app.services.document_security_scanner import scan_document_text
+from app.services.storage_utils import atomic_write_bytes, atomic_write_text
 from app.vectorstore.chroma_store import add_document_chunks, delete_document_vectors
 
 logger = logging.getLogger("enterprise_ai.documents")
@@ -104,14 +107,14 @@ def process_document(filename: str, file_bytes: bytes, content_type: str, domain
     file_type   = extension.lstrip(".")                  # "pdf" or "txt"
     uploaded_at = datetime.now(timezone.utc).isoformat()
 
-    # 4. Save original file
+    # 4. Save original file atomically
     safe_filename = f"{document_id}{extension}"
     upload_path   = UPLOADS_DIR / safe_filename
-    upload_path.write_bytes(file_bytes)
+    atomic_write_bytes(upload_path, file_bytes)
 
-    # 5. Extract raw text
+    # 5. Extract raw text (page-aware for PDFs)
     try:
-        raw_text, page_count = _extract_text_and_meta(upload_path, file_type, file_bytes)
+        raw_pages, page_count = _extract_pages_and_meta(upload_path, file_type, file_bytes)
     except ValueError:
         upload_path.unlink(missing_ok=True)
         raise
@@ -121,22 +124,33 @@ def process_document(filename: str, file_bytes: bytes, content_type: str, domain
             raise RuntimeError("Unable to process this PDF.") from exc
         raise RuntimeError(f"Text extraction failed: {exc}") from exc
 
-    # 6. Clean text
-    cleaned_text = _clean_text(raw_text)
-
-    if not cleaned_text.strip():
-        upload_path.unlink(missing_ok=True)
-        raise ValueError("The document does not contain usable text.")
-
-    # 7. Chunk text
+    # 6. Clean text & 7. Chunk text (preserving page provenance for PDFs)
     document_slug = make_document_slug(filename)
-    chunks        = create_chunks(cleaned_text, document_slug)
+    if file_type == "pdf":
+        cleaned_pages = [(p_num, _clean_text(p_text)) for p_num, p_text in raw_pages]
+        cleaned_pages = [(p_num, p_text) for p_num, p_text in cleaned_pages if p_text.strip()]
+        if not cleaned_pages:
+            upload_path.unlink(missing_ok=True)
+            raise ValueError("The document does not contain usable text.")
+        chunks = create_page_aware_chunks(cleaned_pages, document_slug)
+    else:
+        cleaned_text = _clean_text(raw_pages[0][1]) if raw_pages else ""
+        if not cleaned_text.strip():
+            upload_path.unlink(missing_ok=True)
+            raise ValueError("The document does not contain usable text.")
+        chunks = create_chunks(cleaned_text, document_slug)
 
     if not chunks:
         upload_path.unlink(missing_ok=True)
         raise ValueError("The document was too short to produce any chunks.")
 
-    # 7. Generate Embeddings & Index in Vector DB (Phase 3 + Phase 8 Domain Metadata)
+    # 7b. Scan extracted text for indirect prompt injection (preserves original text)
+    full_extracted_text = "\n\n".join(c["text"] for c in chunks)
+    security_scan = scan_document_text(full_extracted_text, filename=filename)
+    security_status = security_scan["security_status"]
+    trust_level = security_scan["trust_level"]
+
+    # 8. Generate Embeddings & Index in Vector DB (preserving per-chunk page & security metadata)
     chunk_texts = [c["text"] for c in chunks]
     try:
         embeddings = get_embeddings(chunk_texts)
@@ -145,8 +159,9 @@ def process_document(filename: str, file_bytes: bytes, content_type: str, domain
             filename=filename,
             chunks=chunks,
             embeddings=embeddings,
-            page_number=1 if file_type == "pdf" else None,
             domain=effective_domain,
+            security_status=security_status,
+            trust_level=trust_level,
         )
         status_value = "indexed"
     except Exception as exc:
@@ -165,15 +180,19 @@ def process_document(filename: str, file_bytes: bytes, content_type: str, domain
         "file_type":   file_type,
         "chunk_count": len(chunks),
         "status":      status_value,
+        "security_status": security_status,
+        "trust_level": trust_level,
+        "security_reason_codes": security_scan["reason_codes"],
         "uploaded_at": uploaded_at,
         "indexed_at":  indexed_at,
         "page_count":  page_count,
         "chunks":      chunks,
     }
 
-    # 9. Save to data/processed/<document_id>.json
+    # 9. Atomically save to data/processed/<document_id>.json and invalidate BM25 cache
     processed_path = PROCESSED_DIR / f"{document_id}.json"
-    processed_path.write_text(json.dumps(processed, indent=2, ensure_ascii=False), encoding="utf-8")
+    atomic_write_text(processed_path, json.dumps(processed, indent=2, ensure_ascii=False))
+    invalidate_bm25_cache()
 
     return processed
 
@@ -275,6 +294,7 @@ def delete_document(document_id: str) -> bool:
     # 3. Remove original uploaded file
     upload_path = UPLOADS_DIR / f"{document_id}{extension}"
     upload_path.unlink(missing_ok=True)
+    invalidate_bm25_cache()
 
     return True
 
@@ -320,6 +340,7 @@ def ensure_all_documents_indexed():
 
             if needs_save:
                 json_file.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+                invalidate_bm25_cache()
         except Exception as exc:
             logger.warning("ensure_all_documents_indexed warning on %s: %s", json_file.name, exc)
             continue
@@ -328,7 +349,7 @@ def ensure_all_documents_indexed():
 # ── Private helpers ───────────────────────────────────────────────────────────
 
 def _validate_file(filename: str, file_bytes: bytes, content_type: str) -> None:
-    """Validate file extension, mime type, and file size."""
+    """Validate file extension, MIME type, size, and actual content signature (magic bytes/encoding)."""
     extension = Path(filename).suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
         raise ValueError(
@@ -348,9 +369,23 @@ def _validate_file(filename: str, file_bytes: bytes, content_type: str) -> None:
     if len(file_bytes) == 0:
         raise ValueError("The document does not contain usable text.")
 
+    if extension == ".pdf":
+        if not file_bytes.lstrip().startswith(b"%PDF-"):
+            raise ValueError("Invalid PDF file: missing %PDF- header signature.")
+    elif extension == ".txt":
+        if b"\x00" in file_bytes:
+            raise ValueError("Invalid text file: binary null bytes detected.")
+        try:
+            file_bytes.decode("utf-8")
+        except UnicodeDecodeError:
+            try:
+                file_bytes.decode("latin-1")
+            except Exception as exc:
+                raise ValueError("Invalid text file: unsupported character encoding.") from exc
 
-def _extract_text_and_meta(file_path: Path, file_type: str, file_bytes: bytes) -> tuple[str, Optional[int]]:
-    """Extract text and page count metadata from PDF or TXT."""
+
+def _extract_pages_and_meta(file_path: Path, file_type: str, file_bytes: bytes) -> tuple[list[tuple[int, str]], Optional[int]]:
+    """Extract (page_number, text) pairs and total page count from PDF or TXT."""
     if file_type == "pdf":
         try:
             reader = PdfReader(str(file_path))
@@ -361,19 +396,19 @@ def _extract_text_and_meta(file_path: Path, file_type: str, file_bytes: bytes) -
         if num_pages == 0:
             raise ValueError("The document does not contain usable text.")
 
-        page_texts = []
-        for page in reader.pages:
+        page_entries: list[tuple[int, str]] = []
+        for idx, page in enumerate(reader.pages, start=1):
             try:
                 t = page.extract_text()
-                if t:
-                    page_texts.append(t)
+                if t and t.strip():
+                    page_entries.append((idx, t))
             except Exception:
                 continue
 
-        if not page_texts:
+        if not page_entries:
             raise ValueError("The document does not contain usable text.")
 
-        return "\n\n".join(page_texts), num_pages
+        return page_entries, num_pages
     elif file_type == "txt":
         try:
             text = file_bytes.decode("utf-8")
@@ -384,7 +419,7 @@ def _extract_text_and_meta(file_path: Path, file_type: str, file_bytes: bytes) -
                 raise ValueError("The document does not contain usable text.")
         if not text.strip():
             raise ValueError("The document does not contain usable text.")
-        return text, None
+        return [(1, text)], None
     else:
         raise ValueError(f"Unsupported document type: {file_type}")
 

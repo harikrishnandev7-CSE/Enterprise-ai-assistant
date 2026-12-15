@@ -40,8 +40,9 @@ Thumbs.db
 # Environment / Secrets
 # ===========================
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!server/.env.example
 
 # ===========================
 # Logs
@@ -75,6 +76,7 @@ server/data/chroma/*
 # Runtime Telemetry & Local DBs
 # ===========================
 server/data/analytics.json
+server/data/users.json
 *.sqlite*
 *.db
 

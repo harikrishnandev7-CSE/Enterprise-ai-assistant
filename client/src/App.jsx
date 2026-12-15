@@ -21,15 +21,15 @@ import KnowledgeBaseView from './components/KnowledgeBase/KnowledgeBaseView'
 import RetrievalPlayground from './components/RetrievalPlayground/RetrievalPlayground'
 import GuardrailsView from './components/Guardrails/GuardrailsView'
 import AnalyticsView from './components/Analytics/AnalyticsView'
-import FDEWorkspaceView from './components/FDE/FDEWorkspaceView'
 import useBackendStatus from './hooks/useBackendStatus'
 import { getCustomerConfig } from './services/api'
+import { getAuthStatus, getCurrentUser, loginUser } from './api/authApi'
+import { getAuthToken } from './api/api'
 
 // Map each nav item to a human-readable page title shown in Header
 const PAGE_TITLES = {
   overview:    'System Overview & Dashboard',
   assistant:   'AI Assistant',
-  fde:         'Forward Deployed Engineering Workspace',
   knowledge:   'Knowledge Base',
   retrieval:   'Retrieval Playground',
   guardrails:  'Guardrails & Safety Control Center',
@@ -37,10 +37,15 @@ const PAGE_TITLES = {
 }
 
 function App() {
-  // Default to the overview/dashboard or assistant
-  const [activeNav, setActiveNav] = useState('fde')
+  // Default to the overview/dashboard
+  const [activeNav, setActiveNav] = useState('overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [demoMode, setDemoMode] = useState('engineering') // 'customer' | 'engineering'
+  const [authRequired, setAuthRequired] = useState(false)
+  const [currentUser, setCurrentUser] = useState(null)
+  const [loginUsername, setLoginUsername] = useState('')
+  const [loginPassword, setLoginPassword] = useState('')
+  const [loginError, setLoginError] = useState(null)
+  const [loginLoading, setLoginLoading] = useState(false)
   const [customerConfig, setCustomerConfig] = useState({
     organization: 'Acme Corporation',
     assistant_name: 'Acme Knowledge Assistant',
@@ -51,9 +56,29 @@ function App() {
   // Check if FastAPI backend is reachable
   const connectionStatus = useBackendStatus()
 
-  // Load active customer configuration from backend
+  // Check auth status & load customer config
   useEffect(() => {
-    async function loadConfig() {
+    const onUnauthorized = () => {
+      setCurrentUser(null)
+      setAuthRequired(true)
+    }
+    window.addEventListener('auth:unauthorized', onUnauthorized)
+
+    async function initApp() {
+      try {
+        const authStatus = await getAuthStatus()
+        if (authStatus?.auth_enabled) {
+          if (getAuthToken()) {
+            const me = await getCurrentUser()
+            setCurrentUser(me?.user || null)
+            setAuthRequired(false)
+          } else {
+            setAuthRequired(true)
+          }
+        }
+      } catch {
+        // Ignore if backend unavailable
+      }
       try {
         const cfg = await getCustomerConfig()
         setCustomerConfig(cfg)
@@ -61,8 +86,81 @@ function App() {
         console.warn('Could not load customer config:', err)
       }
     }
-    loadConfig()
+    initApp()
+    return () => window.removeEventListener('auth:unauthorized', onUnauthorized)
   }, [])
+
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault()
+    setLoginLoading(true)
+    setLoginError(null)
+    try {
+      const res = await loginUser(loginUsername, loginPassword)
+      setCurrentUser(res?.user || null)
+      setAuthRequired(false)
+      setLoginPassword('')
+      const cfg = await getCustomerConfig().catch(() => null)
+      if (cfg) setCustomerConfig(cfg)
+    } catch (err) {
+      setLoginError(err.message || 'Invalid credentials.')
+    } finally {
+      setLoginLoading(false)
+    }
+  }
+
+  if (authRequired && !currentUser) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--color-bg-base)', padding: 20 }}>
+        <form
+          onSubmit={handleLoginSubmit}
+          style={{
+            width: '100%',
+            maxWidth: 380,
+            background: 'var(--color-bg-surface)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 12,
+            padding: 28,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: 18, color: 'var(--color-text-primary)' }}>Enterprise AI Sign In</h2>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-muted)' }}>
+            Sign in with your authorized workspace account.
+          </p>
+          {loginError && (
+            <div style={{ padding: '8px 12px', borderRadius: 6, background: 'rgba(239,68,68,0.1)', color: '#f87171', fontSize: 12 }}>
+              {loginError}
+            </div>
+          )}
+          <input
+            type="text"
+            placeholder="Username"
+            value={loginUsername}
+            onChange={(e) => setLoginUsername(e.target.value)}
+            required
+            style={{ padding: '9px 12px', borderRadius: 6, border: '1px solid var(--color-border)', background: 'var(--color-bg-base)', color: 'var(--color-text-primary)', fontSize: 13 }}
+          />
+          <input
+            type="password"
+            placeholder="Password"
+            value={loginPassword}
+            onChange={(e) => setLoginPassword(e.target.value)}
+            required
+            style={{ padding: '9px 12px', borderRadius: 6, border: '1px solid var(--color-border)', background: 'var(--color-bg-base)', color: 'var(--color-text-primary)', fontSize: 13 }}
+          />
+          <button
+            type="submit"
+            disabled={loginLoading}
+            style={{ padding: '10px 14px', borderRadius: 6, border: 'none', background: 'var(--color-brand)', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}
+          >
+            {loginLoading ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -110,8 +208,6 @@ function App() {
         <Header
           title={PAGE_TITLES[activeNav] || 'Enterprise AI Assistant'}
           connectionStatus={connectionStatus}
-          demoMode={demoMode}
-          onToggleDemoMode={setDemoMode}
           customerConfig={customerConfig}
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
         />
@@ -146,14 +242,9 @@ function App() {
             <DashboardView onNavigate={setActiveNav} />
           )}
 
-          {/* Phase 8: Forward Deployed Engineering Customer Workspace */}
-          {activeNav === 'fde' && (
-            <FDEWorkspaceView onNavigateToSection={setActiveNav} />
-          )}
-
           {/* Phase 4/5/6: Grounded AI Assistant Chat with Visible Pipeline */}
           {activeNav === 'assistant' && (
-            <ChatView demoMode={demoMode} customerConfig={customerConfig} />
+            <ChatView customerConfig={customerConfig} />
           )}
 
           {/* Phase 2/6: Knowledge Base with Visual Processing Lifecycle */}

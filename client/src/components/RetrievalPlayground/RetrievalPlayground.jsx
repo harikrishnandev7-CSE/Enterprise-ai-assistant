@@ -32,7 +32,7 @@ const PRESET_QUERIES = [
 export default function RetrievalPlayground() {
   const [query, setQuery] = useState('')
   const [topK, setTopK] = useState(3)
-  const [threshold, setThreshold] = useState(0.35)
+  const [threshold, setThreshold] = useState(0.42)
   const [domain, setDomain] = useState('ALL')
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState(null)

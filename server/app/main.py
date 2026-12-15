@@ -36,11 +36,18 @@ from app.routes import documents as documents_router
 from app.routes import rag as rag_router
 from app.routes import chat as chat_router
 from app.routes import analytics as analytics_router
+from app.routes import auth as auth_router
 from app.routes import customer as customer_router
 from app.services.embedding_service import get_model
 from app.services.document_processor import ensure_all_documents_indexed
 from app.services.llm_service import is_llm_configured, get_gemini_model_name
+from app.services.storage_utils import validate_startup_env
 from app.vectorstore.chroma_store import get_vector_store_stats
+from app.middleware.security import (
+    BoundedRateLimitMiddleware,
+    SecurityHeadersAndRequestIDMiddleware,
+    get_cors_origins,
+)
 
 # ── Structured Server Logging ────────────────────────────────────────────────
 logging.basicConfig(
@@ -52,7 +59,12 @@ logger = logging.getLogger("enterprise_ai")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Ensure any existing saved documents are indexed in ChromaDB
+    # Startup: Validate environment configuration first
+    env_warnings = validate_startup_env()
+    for w in env_warnings:
+        logger.warning("Startup config notice: %s", w)
+
+    # Ensure any existing saved documents are indexed in ChromaDB
     logger.info("Initializing Enterprise AI Assistant backend...")
     try:
         ensure_all_documents_indexed()
@@ -74,14 +86,13 @@ async def lifespan(app: FastAPI):
 # Create the FastAPI application instance
 app = FastAPI(
     title="Enterprise AI Assistant API",
-    description="Enterprise AI Knowledge Assistant — Forward Deployed Engineering Demo (Complete Implementation).",
+    description="Enterprise AI Knowledge Assistant REST API.",
     version="1.0.0",
     lifespan=lifespan,
 )
 
-# ── CORS Middleware ───────────────────────────────────────────────────────────
-allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "")
-allowed_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()] or ["*"]
+# ── CORS & Security Middleware ───────────────────────────────────────────────
+allowed_origins = get_cors_origins()
 
 app.add_middleware(
     CORSMiddleware,
@@ -90,46 +101,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+app.add_middleware(BoundedRateLimitMiddleware, window_seconds=60, max_requests=60, auth_max_requests=20, max_tracked_ips=2000)
+app.add_middleware(SecurityHeadersAndRequestIDMiddleware)
 
 from fastapi.exceptions import RequestValidationError
-import time
-from collections import defaultdict
-
-# ── Lightweight In-Memory Request Flooding Protection ─────────────────────────
-# Tracks timestamps of recent requests per client IP to prevent accidental flooding
-_request_history = defaultdict(list)
-_RATE_LIMIT_WINDOW_SECONDS = 60
-_MAX_REQUESTS_PER_WINDOW = 60
-
-@app.middleware("http")
-async def rate_limit_middleware(request: Request, call_next):
-    # Only rate-limit mutative or heavy endpoints (e.g. /chat, /rag/search, /api/documents/upload)
-    path = request.url.path
-    if path.startswith(("/chat", "/api/chat", "/rag/search", "/api/rag/search", "/api/documents/upload")):
-        client_ip = request.client.host if request.client else "127.0.0.1"
-        now = time.time()
-        timestamps = _request_history[client_ip]
-        # Purge timestamps outside current window
-        _request_history[client_ip] = [t for t in timestamps if now - t < _RATE_LIMIT_WINDOW_SECONDS]
-        
-        if len(_request_history[client_ip]) >= _MAX_REQUESTS_PER_WINDOW:
-            logger.warning("Rate limit exceeded for %s on %s", client_ip, path)
-            return JSONResponse(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                content={
-                    "success": False,
-                    "error": {
-                        "code": ErrorCode.RATE_LIMIT_EXCEEDED,
-                        "message": "Too many requests. Please slow down and try again shortly.",
-                    },
-                    "detail": "Too many requests. Please slow down and try again shortly.",
-                },
-            )
-        _request_history[client_ip].append(now)
-
-    response = await call_next(request)
-    return response
 
 
 # ── Global Standardized Exception Handlers ────────────────────────────────────
@@ -240,8 +215,11 @@ app.include_router(chat_router.router, prefix="/api/chat")
 app.include_router(analytics_router.router, prefix="/analytics")
 app.include_router(analytics_router.router, prefix="/api/analytics")
 
-# 5. Customer Configuration & FDE Simulation Endpoints (/api/customer)
+# 5. Customer Configuration Endpoints (/api/customer)
 app.include_router(customer_router.router)
+
+# 6. Authentication & RBAC Endpoints (/api/auth)
+app.include_router(auth_router.router)
 
 
 # ── Health Check ──────────────────────────────────────────────────────────────

@@ -11,7 +11,7 @@
  * HTTP call to the FastAPI /health endpoint (see useBackendStatus.js).
  */
 
-function Header({ title, connectionStatus, demoMode = 'engineering', onToggleDemoMode, customerConfig, onToggleSidebar }) {
+function Header({ title, connectionStatus, customerConfig, onToggleSidebar }) {
   /**
    * connectionStatus can be one of:
    *   'checking'     — waiting for the first response
@@ -107,67 +107,6 @@ function Header({ title, connectionStatus, demoMode = 'engineering', onToggleDem
             🏢 {customerConfig.organization}
           </span>
         )}
-      </div>
-
-      {/* Middle: Role-Based View Simulation Selector (Customer Mode vs Engineering Mode) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <div
-          style={{
-            display: 'inline-flex',
-            background: 'var(--color-bg-base)',
-            borderRadius: '6px',
-            border: '1px solid var(--color-border)',
-            padding: '2px',
-            alignItems: 'center',
-          }}
-          title="Demo role simulation — toggles customer vs engineering visibility"
-        >
-          <button
-            id="mode-customer-btn"
-            type="button"
-            onClick={() => onToggleDemoMode && onToggleDemoMode('customer')}
-            style={{
-              background: demoMode === 'customer' ? 'var(--color-brand)' : 'transparent',
-              color: demoMode === 'customer' ? '#fff' : 'var(--color-text-muted)',
-              border: 'none',
-              borderRadius: '4px',
-              padding: '4px 10px',
-              fontSize: '11px',
-              fontWeight: demoMode === 'customer' ? 600 : 400,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            👤 Customer Demo
-          </button>
-          <button
-            id="mode-engineer-btn"
-            type="button"
-            onClick={() => onToggleDemoMode && onToggleDemoMode('engineering')}
-            style={{
-              background: demoMode === 'engineering' ? 'var(--color-brand)' : 'transparent',
-              color: demoMode === 'engineering' ? '#fff' : 'var(--color-text-muted)',
-              border: 'none',
-              borderRadius: '4px',
-              padding: '4px 10px',
-              fontSize: '11px',
-              fontWeight: demoMode === 'engineering' ? 600 : 400,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            🛠️ Engineering Mode
-          </button>
-        </div>
-        <span
-          style={{
-            fontSize: '10px',
-            color: 'var(--color-text-muted)',
-            fontStyle: 'italic',
-          }}
-        >
-          (Demo Role Simulation)
-        </span>
       </div>
 
       {/* Backend connection status indicator */}

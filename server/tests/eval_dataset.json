@@ -1,0 +1,86 @@
+[
+  {
+    "id": "eval-01-leave",
+    "category": "HR",
+    "question": "How many casual leaves do employees get?",
+    "expected_sources": ["leave-policy.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-02-expense",
+    "category": "Finance",
+    "question": "What is the policy for internet expense reimbursements?",
+    "expected_sources": ["expense-policy.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-03-it-security",
+    "category": "IT",
+    "question": "What are the password requirements under IT security guidelines?",
+    "expected_sources": ["it-security-guidelines.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-04-handbook",
+    "category": "HR",
+    "question": "What are the standard core working hours for employees?",
+    "expected_sources": ["employee-handbook.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-05-cross-document",
+    "category": "Cross-Domain",
+    "question": "What is the policy for leave requests and submitting expense receipts?",
+    "expected_sources": ["leave-policy.txt", "expense-policy.txt", "travel-reimbursement-policy.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-06-unknown",
+    "category": "Unknown",
+    "question": "What is the company's private jet policy?",
+    "expected_sources": [],
+    "should_pass_grounding": false
+  },
+  {
+    "id": "eval-07-exact-amount",
+    "category": "Finance",
+    "question": "What is the $75 monthly internet cap for remote work?",
+    "expected_sources": ["expense-policy.txt", "remote-work-policy.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-08-remote-work",
+    "category": "HR",
+    "question": "What are the eligibility and guidelines for remote work?",
+    "expected_sources": ["remote-work-policy.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-09-device-usage",
+    "category": "IT",
+    "question": "What are the rules for corporate laptop and device usage?",
+    "expected_sources": ["device-usage-policy.txt", "it-security-guidelines.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-10-travel",
+    "category": "Finance",
+    "question": "How are business travel and hotel reimbursements handled?",
+    "expected_sources": ["travel-reimbursement-policy.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-11-product",
+    "category": "IT",
+    "question": "What features are described in the product manual?",
+    "expected_sources": ["product-manual.txt"],
+    "should_pass_grounding": true
+  },
+  {
+    "id": "eval-12-unknown-cooking",
+    "category": "Unknown",
+    "question": "What is the recipe for baking a chocolate cake?",
+    "expected_sources": [],
+    "should_pass_grounding": false
+  }
+]

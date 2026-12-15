@@ -94,7 +94,7 @@ export default function DashboardView({ onNavigate }) {
                 borderRadius: '4px',
               }}
             >
-              Enterprise AI &bull; Forward Deployed Demo
+              Enterprise AI Knowledge Assistant
             </span>
             <span
               style={{

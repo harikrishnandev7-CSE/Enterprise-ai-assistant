@@ -1,22 +1,79 @@
 /**
  * GuardrailsView.jsx
  * ------------------
- * Phase 5 Guardrails and AI Safety Control Center.
+ * Phase 2 Guardrails & AI Safety Control Center.
  *
- * Provides:
- *  1. Live 3-Layer Defense Overview (Input -> RAG Grounding -> Output)
- *  2. Real-time active configuration inspector (fetched from backend /chat/status)
- *  3. Interactive Guardrail Test Bench & Simulator for demo scenarios
- *  4. Architecture & FDE Enterprise Safety Matrix
+ * Fetches real-time configuration and telemetry from:
+ *  - GET /chat/status (via getChatStatus)
+ *  - GET /analytics   (via getAnalytics)
  */
 
 import { useState, useEffect } from 'react'
 import { getChatStatus } from '../../api/chatApi'
+import { getAnalytics } from '../../api/systemApi'
 
 function GuardrailsView() {
-  const [config, setConfig] = useState(null)
-  const [loadingConfig, setLoadingConfig] = useState(true)
+  const [statusData, setStatusData] = useState(null)
+  const [analytics, setAnalytics] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
+  const loadGuardrailState = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const [statusRes, analyticsRes] = await Promise.all([
+        getChatStatus(),
+        getAnalytics(),
+      ])
+      setStatusData(statusRes)
+      setAnalytics(analyticsRes)
+    } catch (err) {
+      setError(err.message || 'Unable to load guardrail status from backend.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadGuardrailState()
+  }, [])
+
+  const guardrails = statusData?.guardrails || {}
+  const reqs = analytics?.requests || {}
+
+  const securityControls = [
+    {
+      name: 'Input Guardrail',
+      status: statusData ? 'active' : 'unknown',
+      detail: `Unicode normalization, ${guardrails.injection_patterns_count ?? '—'} injection rules, paraphrase heuristics, max ${guardrails.max_input_length ?? '—'} chars.`,
+      accent: '#38bdf8',
+    },
+    {
+      name: 'Document Security',
+      status: guardrails.document_security_scanner || (statusData ? 'active' : 'unknown'),
+      detail: 'Indirect prompt-injection scanner (CLEAN / FLAGGED / REVIEW_REQUIRED / BLOCKED) with untrusted <evidence> isolation.',
+      accent: '#818cf8',
+    },
+    {
+      name: 'Grounding Verification',
+      status: guardrails.grounding_verifier || (statusData ? 'active' : 'unknown'),
+      detail: `Hybrid RAG cutoff (${guardrails.rag_relevance_threshold ?? '—'}) + claim-level numeric, contradiction, and support checks.`,
+      accent: '#10b981',
+    },
+    {
+      name: 'Citation Verification',
+      status: guardrails.citation_verifier || (statusData ? 'active' : 'unknown'),
+      detail: 'Validates chunk_id, document_id, page number, and topical relevance against retrieved context.',
+      accent: '#a78bfa',
+    },
+    {
+      name: 'PII Protection',
+      status: guardrails.pii_protection || (statusData ? 'active' : 'unknown'),
+      detail: 'Detects and redacts emails, phones, gov IDs, cards, and account identifiers in responses and analytics logs.',
+      accent: '#f59e0b',
+    },
+  ]
 
   return (
     <div
@@ -31,137 +88,120 @@ function GuardrailsView() {
       }}
     >
       {/* ── Page Header ── */}
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-          <h1
-            style={{
-              fontSize: 22,
-              fontWeight: 700,
-              color: 'var(--color-text-primary)',
-              letterSpacing: '-0.02em',
-              margin: 0,
-            }}
-          >
-            Guardrails & AI Safety Control Center
-          </h1>
-          <span
-            style={{
-              fontSize: 10,
-              fontWeight: 700,
-              color: '#10b981',
-              background: 'rgba(16, 185, 129, 0.15)',
-              padding: '3px 8px',
-              borderRadius: 4,
-              border: '1px solid rgba(16, 185, 129, 0.3)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Phase 5 Active
-          </span>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <h1
+              style={{
+                fontSize: 22,
+                fontWeight: 700,
+                color: 'var(--color-text-primary)',
+                letterSpacing: '-0.02em',
+                margin: 0,
+              }}
+            >
+              Guardrails &amp; AI Safety Control Center
+            </h1>
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                color: guardrails.fail_closed ? '#10b981' : '#f59e0b',
+                background: guardrails.fail_closed ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                padding: '3px 8px',
+                borderRadius: 4,
+                border: `1px solid ${guardrails.fail_closed ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)'}`,
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+              }}
+            >
+              {guardrails.fail_closed ? 'Fail-Closed Active' : 'Phase 2 Guardrails'}
+            </span>
+          </div>
+          <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>
+            Defense-in-depth security perimeter across input validation, document trust, claim grounding, citation integrity, and PII protection.
+          </p>
         </div>
-        <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.5 }}>
-          Multi-layer deterministic protection perimeter surrounding the RAG retrieval and Gemini LLM pipeline.
-        </p>
+
+        <button
+          type="button"
+          onClick={loadGuardrailState}
+          disabled={loading}
+          style={{
+            background: 'var(--color-bg-surface)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 6,
+            padding: '8px 14px',
+            color: 'var(--color-text-secondary)',
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: loading ? 'not-allowed' : 'pointer',
+          }}
+        >
+          {loading ? 'Refreshing...' : 'Refresh Status'}
+        </button>
       </div>
 
-      {/* ── 3-Layer Defense Architecture Banner ── */}
+      {error && (
+        <div
+          style={{
+            padding: '12px 16px',
+            background: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid rgba(239, 68, 68, 0.3)',
+            borderRadius: 8,
+            color: '#f87171',
+            fontSize: 13,
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      {/* ── Defense-in-Depth Control Cards ── */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: 16,
         }}
       >
-        {/* Layer 1 */}
-        <div
-          style={{
-            background: 'var(--color-bg-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 8,
-            padding: '16px 18px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Layer 1
-            </span>
-            <span style={{ fontSize: 10, color: '#10b981', fontWeight: 600 }}>Active</span>
+        {securityControls.map((ctrl) => (
+          <div
+            key={ctrl.name}
+            style={{
+              background: 'var(--color-bg-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 8,
+              padding: '16px 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                {ctrl.name}
+              </span>
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  color: ctrl.status === 'active' ? '#10b981' : 'var(--color-text-muted)',
+                }}
+              >
+                {ctrl.status}
+              </span>
+            </div>
+            <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+              {ctrl.detail}
+            </p>
+            <div style={{ height: 2, borderRadius: 2, background: ctrl.accent, opacity: 0.5, marginTop: 'auto' }} />
           </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-            Input Guardrail
-          </div>
-          <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
-            Validates emptiness, enforces max character limit (2000 chars), and catches prompt injection attacks before RAG or LLM execution.
-          </p>
-          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', background: 'var(--color-bg-elevated)', padding: '6px 10px', borderRadius: 4 }}>
-            ⚡ Execution: Pre-retrieval (0 LLM cost)
-          </div>
-        </div>
-
-        {/* Layer 2 */}
-        <div
-          style={{
-            background: 'var(--color-bg-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 8,
-            padding: '16px 18px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#818cf8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Layer 2
-            </span>
-            <span style={{ fontSize: 10, color: '#10b981', fontWeight: 600 }}>Active</span>
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-            RAG Grounding Guardrail
-          </div>
-          <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
-            Inspects vector retrieval relevance scores. If best score &lt; threshold, blocks LLM call and returns safe out-of-domain refusal.
-          </p>
-          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', background: 'var(--color-bg-elevated)', padding: '6px 10px', borderRadius: 4 }}>
-            🎯 Threshold: {config?.rag_grounding_guardrail?.relevance_threshold ?? '0.35'} cosine similarity
-          </div>
-        </div>
-
-        {/* Layer 3 */}
-        <div
-          style={{
-            background: 'var(--color-bg-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 8,
-            padding: '16px 18px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Layer 3
-            </span>
-            <span style={{ fontSize: 10, color: '#10b981', fontWeight: 600 }}>Active</span>
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-            Output Guardrail
-          </div>
-          <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
-            Verifies non-empty completion, verifies source evidence attachment, and prevents accidental leakage of internal system instructions.
-          </p>
-          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', background: 'var(--color-bg-elevated)', padding: '6px 10px', borderRadius: 4 }}>
-            🛡️ Checks: Non-empty, Sources &gt; 0, Anti-leak
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* ── Active Configuration & Live Status ── */}
+      {/* ── Live Security Telemetry (From /analytics) ── */}
       <div
         style={{
           background: 'var(--color-bg-surface)',
@@ -170,68 +210,83 @@ function GuardrailsView() {
           padding: '16px 20px',
         }}
       >
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>⚙️ Live Backend Guardrail Configuration</span>
-          {loadingConfig && <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Fetching...</span>}
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 12 }}>
+          Live Security &amp; Verification Telemetry
         </div>
-
-        {config ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        {loading && !analytics ? (
+          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Loading backend telemetry...</div>
+        ) : analytics ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
             <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Max Input Length</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}>
-                {config.input_guardrail?.max_length} chars
-              </div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Total Requests</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-text-primary)', marginTop: 2 }}>{reqs.total_questions ?? 0}</div>
             </div>
-
             <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Injection Patterns</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#38bdf8', marginTop: 2 }}>
-                {config.input_guardrail?.injection_patterns_count} Regex Rules
-              </div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Input Blocked</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#ef4444', marginTop: 2 }}>{reqs.blocked_input_count ?? 0}</div>
             </div>
-
             <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>RAG Relevance Threshold</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#818cf8', marginTop: 2 }}>
-                {config.rag_grounding_guardrail?.relevance_threshold}
-              </div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Output Blocked</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#f97316', marginTop: 2 }}>{reqs.blocked_output_count ?? 0}</div>
             </div>
-
             <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Output Leakage Checks</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#a78bfa', marginTop: 2 }}>
-                {config.output_guardrail?.system_disclosure_patterns_count} Patterns
-              </div>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Insufficient Evidence</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#f59e0b', marginTop: 2 }}>{reqs.insufficient_evidence ?? 0}</div>
+            </div>
+            <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Verifier Failures</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#a78bfa', marginTop: 2 }}>{reqs.guardrail_error_count ?? 0}</div>
             </div>
           </div>
         ) : (
-          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-            Connecting to FastAPI backend at http://localhost:8000/chat/status...
-          </div>
+          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>No telemetry available yet.</div>
         )}
       </div>
 
-      {/* ── FDE Engineering Insights Card ── */}
+      {/* ── Live Configuration (From /chat/status) ── */}
       <div
         style={{
           background: 'var(--color-bg-surface)',
           border: '1px solid var(--color-border)',
           borderRadius: 8,
-          padding: '18px 22px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
+          padding: '16px 20px',
         }}
       >
-        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-          💡 Forward Deployed Engineering (FDE) Safety Note
+        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: 12 }}>
+          Live Backend Guardrail Configuration
         </div>
-        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-          <strong>Customer Requirement:</strong> <em>"Ensure our enterprise AI assistant only answers from approved company documents and never executes hostile instructions."</em>
-          <br />
-          <strong>Engineering Architecture:</strong> We implement a deterministic 3-tier perimeter. Low-confidence retrievals (below cosine threshold) are halted immediately before invoking Google Gemini, preventing hallucinated answers and eliminating token spend on unanswerable queries. Keyword and regex filters catch common jailbreak syntax in &lt;1ms without expensive secondary model calls.
-        </div>
+        {statusData ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+            <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Max Input Length</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}>
+                {guardrails.max_input_length} chars
+              </div>
+            </div>
+            <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Injection Patterns</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: '#38bdf8', marginTop: 2 }}>
+                {guardrails.injection_patterns_count} Regex Rules
+              </div>
+            </div>
+            <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>RAG Relevance Threshold</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: '#818cf8', marginTop: 2 }}>
+                {guardrails.rag_relevance_threshold}
+              </div>
+            </div>
+            <div style={{ background: 'var(--color-bg-elevated)', padding: '10px 14px', borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Output Leakage Checks</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: '#a78bfa', marginTop: 2 }}>
+                {guardrails.system_disclosure_patterns_count} Patterns
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+            {loading ? 'Connecting to /chat/status...' : 'Backend status unavailable.'}
+          </div>
+        )}
       </div>
     </div>
   )

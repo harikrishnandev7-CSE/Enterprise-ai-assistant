@@ -72,7 +72,9 @@ def add_document_chunks(
     chunks: List[Dict[str, Any]],
     embeddings: List[List[float]],
     page_number: Optional[int] = None,
-    domain: Optional[str] = None
+    domain: Optional[str] = None,
+    security_status: str = "CLEAN",
+    trust_level: str = "untrusted_evidence",
 ) -> int:
     """
     Index a list of chunks into ChromaDB along with their embedding vectors and domain metadata.
@@ -113,10 +115,13 @@ def add_document_chunks(
             "chunk_id": chunk_id,
             "chunk_index": idx,
             "domain": domain or "General",
+            "security_status": security_status,
+            "trust_level": trust_level,
         }
-        # Add page if available and valid
-        if page_number is not None and page_number > 0:
-            metadata["page"] = page_number
+        # Per-chunk page takes precedence over document-level fallback
+        effective_page = chunk.get("page") if chunk.get("page") is not None else page_number
+        if effective_page is not None and int(effective_page) > 0:
+            metadata["page"] = int(effective_page)
 
         ids.append(unique_id)
         documents.append(text)
@@ -174,16 +179,13 @@ def query_vector_store(
     try:
         results = collection.query(**query_kwargs)
     except Exception as exc:
-        # If where filter had no matching metadata key in older embeddings, fallback to unfiltered
         if "where" in query_kwargs:
-            query_kwargs.pop("where")
-            results = collection.query(**query_kwargs)
-        else:
-            raise exc
+            raise RuntimeError(f"Metadata filter query failed for domain '{domain}': {exc}") from exc
+        raise exc
 
     formatted_results = []
     deferred_results = []
-    seen_texts = set()
+    seen_keys = set()
     doc_chunk_counts = {}
 
     if results and results.get("ids") and results["ids"][0]:
@@ -194,13 +196,19 @@ def query_vector_store(
 
         for i in range(len(ids)):
             metadata = metadatas[i] if i < len(metadatas) else {}
+            # Never return BLOCKED documents from retrieval
+            if str(metadata.get("security_status", "")).upper() == "BLOCKED":
+                continue
+
             text = documents[i] if i < len(documents) else ""
             dist = distances[i] if i < len(distances) else 1.0
 
-            clean_sample = text.strip()[:150]
-            if clean_sample in seen_texts:
+            doc_id = metadata.get("document_id", "")
+            chunk_id = metadata.get("chunk_id", ids[i])
+            dedup_key = (doc_id, chunk_id) if (doc_id or chunk_id) else ids[i]
+            if dedup_key in seen_keys:
                 continue
-            seen_texts.add(clean_sample)
+            seen_keys.add(dedup_key)
 
             # In Chroma cosine space: distance is 1 - cosine_similarity
             # Therefore similarity score = max(0.0, 1.0 - dist)
@@ -213,6 +221,8 @@ def query_vector_store(
                 "document_id": metadata.get("document_id", ""),
                 "domain": metadata.get("domain", "General"),
                 "page": metadata.get("page", None),
+                "security_status": metadata.get("security_status", "LEGACY_UNSCANNED"),
+                "trust_level": metadata.get("trust_level", "untrusted_evidence"),
                 "score": rounded_score,
                 "distance": round(dist, 4),
                 "text": text
