@@ -151,12 +151,143 @@ class TestPhase2Guardrails(unittest.TestCase):
         self.assertFalse(entitlement_contra["grounded"])
         self.assertEqual(entitlement_contra["verification_status"], "CONTRADICTED")
 
+    def test_d3_grounding_morphological_normalization(self):
+        leave_chunks = [
+            {
+                "document_id": "doc-hr-leave",
+                "chunk_id": "leave-policy-004",
+                "source": "leave-policy.txt",
+                "domain": "HR",
+                "page": 1,
+                "score": 0.45,
+                "security_status": "CLEAN",
+                "trust_level": "untrusted_evidence",
+                "text": (
+                    "All leave requests must be submitted through the Employee HR Portal. "
+                    "Planned leaves should be submitted at least 48 hours in advance. "
+                    "Leave requests without manager approval within 48 hours will be escalated."
+                ),
+            }
+        ]
+        # Supported paraphrased claim with plural/verb suffix variations
+        para = verify_grounding(
+            "Employees submitting planned leave requests must follow the 48 hours advance guideline and wait for manager approval.",
+            leave_chunks,
+        )
+        self.assertTrue(para["grounded"])
+        self.assertEqual(para["verification_status"], "SUPPORTED")
+
+        # Unsupported numerical / date / quantity changes must still fail
+        bad_num = verify_grounding(
+            "Planned leave requests must be submitted at least 72 hours in advance.",
+            leave_chunks,
+        )
+        self.assertFalse(bad_num["grounded"])
+
+        # Genuine unsupported statement must still fail
+        unsupported = verify_grounding(
+            "Employees receive free international vacation vouchers every quarter.",
+            leave_chunks,
+        )
+        self.assertFalse(unsupported["grounded"])
+
+        # Colon-terminated list lead-in before grounded bullets must pass
+        lead_in_ok = verify_grounding(
+            "Based on the knowledge base, the guidelines for applying for leave include:\n"
+            "- All leave requests must be submitted through the Employee HR Portal.\n"
+            "- Planned leaves should be submitted at least 48 hours in advance.",
+            leave_chunks,
+        )
+        self.assertTrue(lead_in_ok["grounded"])
+
+        # Colon-terminated lead-in before an unsupported bullet must still fail
+        lead_in_bad = verify_grounding(
+            "Based on the knowledge base, the guidelines include:\n"
+            "- Employees receive free international vacation vouchers.",
+            leave_chunks,
+        )
+        self.assertFalse(lead_in_bad["grounded"])
+
     def test_e_citation_integrity(self):
         valid_cit = [{"document_id": "doc-hr-1", "chunk_id": "leave-policy-001", "source": "leave-policy.txt", "page": 1}]
         self.assertTrue(verify_citations(valid_cit, SAMPLE_CHUNKS, "12 casual leave days")["valid"])
         self.assertFalse(verify_citations([{"document_id": "fake", "chunk_id": "fake-001", "source": "fake.txt"}], SAMPLE_CHUNKS)["valid"])
         self.assertFalse(verify_citations([{"document_id": "doc-hr-1", "chunk_id": "leave-policy-001", "source": "leave-policy.txt", "page": 9}], SAMPLE_CHUNKS)["valid"])
         self.assertFalse(verify_citations([], SAMPLE_CHUNKS)["valid"])
+
+    def test_e2_safe_refusal_and_multichunk_citations(self):
+        # A. Safe refusal with non-overlapping retrieved chunk passes without citation failure
+        refusal_text = "I couldn't find enough information in the organization's knowledge base to answer that question."
+        refusal_out = validate_llm_output(refusal_text, SAMPLE_CHUNKS, require_sources=True)
+        self.assertTrue(refusal_out["passed"])
+        self.assertTrue(refusal_out["is_refusal"])
+        self.assertEqual(refusal_out["checks"]["citations_verified"], "exempt_refusal")
+        self.assertEqual(refusal_out["verified_citations"], [])
+
+        # Arbitrary unsupported answer containing "couldn't find" must NOT be exempted
+        arbitrary_out = validate_llm_output(
+            "I couldn't find anything about submarine parking.",
+            SAMPLE_CHUNKS,
+            require_sources=True,
+        )
+        self.assertFalse(arbitrary_out["passed"])
+
+        # B. Multi-chunk partial usage: chunk 1 supports answer, chunk 2 has zero overlap
+        multi_chunks = [
+            SAMPLE_CHUNKS[0],
+            {
+                "document_id": "doc-it-1",
+                "chunk_id": "it-sec-001",
+                "source": "it-security-guidelines.txt",
+                "domain": "IT",
+                "page": 1,
+                "score": 0.48,
+                "security_status": "CLEAN",
+                "trust_level": "untrusted_evidence",
+                "text": "Passwords must contain at least 14 characters and multi-factor authentication is mandatory.",
+            },
+        ]
+        both_cits = [
+            {"document_id": "doc-hr-1", "chunk_id": "leave-policy-001", "source": "leave-policy.txt", "page": 1},
+            {"document_id": "doc-it-1", "chunk_id": "it-sec-001", "source": "it-security-guidelines.txt", "page": 1},
+        ]
+        multi_res = verify_citations(both_cits, multi_chunks, "Full-time employees receive 12 casual leave days annually.")
+        self.assertTrue(multi_res["valid"])
+        self.assertEqual([c["chunk_id"] for c in multi_res["verified_citations"]], ["leave-policy-001"])
+        self.assertEqual([c["chunk_id"] for c in multi_res["unused_citations"]], ["it-sec-001"])
+
+        multi_out = validate_llm_output(
+            "Full-time employees receive 12 casual leave days annually.",
+            multi_chunks,
+            require_sources=True,
+            citations=both_cits,
+        )
+        self.assertTrue(multi_out["passed"])
+        self.assertEqual([c["chunk_id"] for c in multi_out["verified_citations"]], ["leave-policy-001"])
+
+        # C. Strict citation integrity & zero-supporting-citations rejection
+        self.assertFalse(
+            verify_citations(
+                [{"document_id": "wrong-doc", "chunk_id": "leave-policy-001", "source": "leave-policy.txt", "page": 1}],
+                multi_chunks,
+                "12 casual leave days",
+            )["valid"]
+        )
+        self.assertFalse(
+            verify_citations(
+                [{"document_id": "doc-hr-1", "chunk_id": "leave-policy-001", "source": "wrong.txt", "page": 1}],
+                multi_chunks,
+                "12 casual leave days",
+            )["valid"]
+        )
+        # Zero supporting citations for a non-refusal answer -> reject
+        self.assertFalse(
+            verify_citations(
+                [{"document_id": "doc-it-1", "chunk_id": "it-sec-001", "source": "it-security-guidelines.txt", "page": 1}],
+                multi_chunks,
+                "Full-time employees receive 12 casual leave days annually.",
+            )["valid"]
+        )
 
     def test_f_pii_protection_and_masking(self):
         masked = scan_and_mask_pii("Contact hari@example.com or +1-555-123-4567, SSN 123-45-6789, card 4111-2222-3333-4444.")

@@ -143,6 +143,32 @@ class TestPhase1AdvancedRAG(unittest.TestCase):
         fused_missing = reciprocal_rank_fusion(missing_meta, [])
         self.assertEqual(len(fused_missing), 1)
 
+    def test_07_hybrid_rescue_and_rejection_policy(self):
+        from app.services.retrieval_service import search_knowledge_base
+
+        fake_dense = [
+            {"document_id": "d1", "chunk_id": "rescued", "source": "sec.txt", "score": 0.4098, "text": "Protect company data with MFA"},
+            {"document_id": "d2", "chunk_id": "low-dense", "source": "other.txt", "score": 0.25, "text": "Unrelated low dense"},
+            {"document_id": "d3", "chunk_id": "weak-bm25", "source": "weak.txt", "score": 0.39, "text": "Weak keyword match"},
+            {"document_id": "d4", "chunk_id": "primary-ok", "source": "ok.txt", "score": 0.55, "text": "Primary threshold pass"},
+        ]
+        fake_bm25 = [
+            {"document_id": "d1", "chunk_id": "rescued", "source": "sec.txt", "bm25_score": 4.8597, "text": "Protect company data with MFA"},
+            {"document_id": "d2", "chunk_id": "low-dense", "source": "other.txt", "bm25_score": 4.0, "text": "Unrelated low dense"},
+            {"document_id": "d3", "chunk_id": "weak-bm25", "source": "weak.txt", "bm25_score": 2.1, "text": "Weak keyword match"},
+        ]
+        with patch("app.services.retrieval_service.get_embedding", return_value=[0.1] * 384), \
+             patch("app.services.retrieval_service.query_vector_store", return_value=fake_dense), \
+             patch("app.services.retrieval_service.search_bm25", return_value=fake_bm25):
+            res = search_knowledge_base("protect company data", top_k=4, threshold=0.42)
+            ids = [r["chunk_id"] for r in res["results"]]
+            self.assertIn("rescued", ids)
+            self.assertIn("primary-ok", ids)
+            self.assertNotIn("low-dense", ids)
+            self.assertNotIn("weak-bm25", ids)
+            rescued_item = next(r for r in res["results"] if r["chunk_id"] == "rescued")
+            self.assertTrue(rescued_item.get("hybrid_rescued"))
+
 
 def compute_ir_metrics(top_k: int = 3) -> dict:
     """Run read-only evaluation over eval_dataset.json and compute Recall@K, Precision@K, MRR, nDCG@K and per-stage latency."""

@@ -13,7 +13,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 from app.services.citation_verifier import verify_citations
-from app.services.grounding_verifier import verify_grounding
+from app.services.grounding_verifier import is_safe_refusal, verify_grounding
 from app.services.pii_service import scan_and_mask_pii
 
 SYSTEM_LEAK_PATTERNS = [
@@ -132,8 +132,10 @@ def validate_llm_output(
                 },
             }
 
-    # 5. Citation Verification (Fail-Closed)
-    if require_sources:
+    # 5. Citation Verification (Fail-Closed; safe refusals are exempt from topical overlap)
+    refusal_detected = is_safe_refusal(raw_answer)
+    verified_citations: List[Dict[str, Any]] = []
+    if require_sources and not refusal_detected:
         cit_list = citations if citations is not None else sources
         try:
             cit_res = verify_citations(cit_list, sources, raw_answer)
@@ -166,6 +168,12 @@ def validate_llm_output(
                     "pii_redaction": "not_run",
                 },
             }
+        verified_citations = cit_res.get("verified_citations", [])
+        citations_status = "passed"
+    elif refusal_detected:
+        citations_status = "exempt_refusal"
+    else:
+        citations_status = "exempt"
 
     # 6. Output PII Protection (Fail-Closed)
     try:
@@ -182,7 +190,7 @@ def validate_llm_output(
                 "source_attached": "passed" if sources else "exempt",
                 "system_prompt_leak": "not_detected",
                 "grounding_verified": "passed" if require_sources else "exempt",
-                "citations_verified": "passed" if require_sources else "exempt",
+                "citations_verified": citations_status,
                 "pii_redaction": "error_fail_closed",
             },
         }
@@ -191,12 +199,14 @@ def validate_llm_output(
         "passed": True,
         "reason": None,
         "sanitized_answer": final_answer,
+        "verified_citations": verified_citations,
+        "is_refusal": refusal_detected,
         "checks": {
             "non_empty": "passed",
             "source_attached": "passed" if sources else "exempt",
             "system_prompt_leak": "not_detected",
             "grounding_verified": "passed" if require_sources else "exempt",
-            "citations_verified": "passed" if require_sources else "exempt",
+            "citations_verified": citations_status,
             "pii_redaction": pii_status,
         },
     }

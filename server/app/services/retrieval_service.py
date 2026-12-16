@@ -25,6 +25,28 @@ from app.vectorstore.chroma_store import query_vector_store
 DEFAULT_SIMILARITY_THRESHOLD = 0.42
 DEFAULT_TOP_K = 3
 RRF_K = 60
+HYBRID_RESCUE_DENSE_FLOOR = 0.36
+HYBRID_RESCUE_DENSE_MARGIN = 0.05
+HYBRID_RESCUE_MIN_BM25 = 3.5
+
+
+def _passes_hybrid_gate(item: Dict[str, Any], effective_threshold: float) -> bool:
+    """
+    Primary gate: dense_score >= effective_threshold.
+    Controlled near-threshold rescue: allow strong BM25 matches (bm25_score >= 3.5)
+    only when dense_score is within 0.05 of effective_threshold and >= 0.36.
+    """
+    if effective_threshold <= 0.0:
+        return True
+    dense = item.get("dense_score") or 0.0
+    if dense >= effective_threshold:
+        return True
+    bm25 = item.get("bm25_score") or 0.0
+    rescue_floor = max(HYBRID_RESCUE_DENSE_FLOOR, effective_threshold - HYBRID_RESCUE_DENSE_MARGIN)
+    if dense >= rescue_floor and bm25 >= HYBRID_RESCUE_MIN_BM25:
+        item["hybrid_rescued"] = True
+        return True
+    return False
 
 
 def _candidate_key(item: Dict[str, Any]) -> tuple[str, str]:
@@ -143,11 +165,11 @@ def search_knowledge_base(
         if str(item.get("security_status", "")).upper() != "BLOCKED"
     ]
 
-    # 4. Gate by dense similarity threshold so unrelated keyword matches cannot bypass grounding
+    # 4. Gate by dense similarity threshold with controlled near-threshold hybrid rescue
     if effective_threshold > 0.0:
         filtered_results = [
             item for item in fused_results
-            if (item.get("dense_score") or 0.0) >= effective_threshold
+            if _passes_hybrid_gate(item, effective_threshold)
         ][:effective_k]
     else:
         filtered_results = fused_results[:effective_k]

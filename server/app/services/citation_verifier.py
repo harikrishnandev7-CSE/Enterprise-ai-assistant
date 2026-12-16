@@ -53,6 +53,7 @@ def verify_citations(
 
     answer_tokens = _tokens(answer)
     verified: List[Dict[str, Any]] = []
+    unused: List[Dict[str, Any]] = []
     invalid: List[Dict[str, Any]] = []
     reasons: List[str] = []
 
@@ -93,7 +94,7 @@ def verify_citations(
         if answer_tokens:
             chunk_tokens = _tokens(matched.get("text", ""))
             if chunk_tokens and not (answer_tokens & chunk_tokens):
-                invalid.append(cit)
+                unused.append(cit)
                 reasons.append(f"Citation '{cid}' has no topical overlap with the generated answer.")
                 continue
 
@@ -102,6 +103,7 @@ def verify_citations(
     return {
         "valid": len(invalid) == 0 and len(verified) > 0,
         "verified_citations": verified,
+        "unused_citations": unused,
         "invalid_citations": invalid,
         "reasons": reasons,
     }

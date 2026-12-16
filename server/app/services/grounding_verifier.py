@@ -33,8 +33,49 @@ _WORD_RE = re.compile(r"[a-z0-9]+")
 _REFUSAL_PHRASE = "couldn't find enough information in the organization's knowledge base"
 
 
+def is_safe_refusal(text: str) -> bool:
+    """Return True when text matches the recognized safe insufficient-evidence refusal."""
+    return _REFUSAL_PHRASE in (text or "").strip().lower()
+
+
+def _normalize_token(word: str) -> str:
+    """
+    Conservative morphological normalization for English plurals and common verb suffixes.
+    Preserves short words, numbers, and factual meaning.
+    """
+    w = (word or "").lower()
+    if len(w) <= 4 or w.isdigit():
+        return w
+    if w.endswith("ies") and len(w) > 5:
+        return w[:-3] + "y"
+    if w.endswith("ied") and len(w) > 5:
+        return w[:-3] + "y"
+    if w.endswith("ing") and len(w) > 6:
+        stem = w[:-3]
+        if len(stem) >= 4 and stem[-1] == stem[-2] and stem[-1] not in ("s", "l"):
+            stem = stem[:-1]
+        return stem
+    if w.endswith("ed") and len(w) > 5:
+        stem = w[:-2]
+        if len(stem) >= 4 and stem[-1] == stem[-2] and stem[-1] not in ("s", "l"):
+            stem = stem[:-1]
+        return stem
+    if w.endswith(("ches", "shes", "xes", "zes", "ses")) and len(w) > 5:
+        return w[:-2]
+    if w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
+
+
 def _content_tokens(text: str) -> set[str]:
-    return {w for w in _WORD_RE.findall((text or "").lower()) if w not in _STOPWORDS and len(w) > 2}
+    tokens: set[str] = set()
+    for w in _WORD_RE.findall((text or "").lower()):
+        if w in _STOPWORDS or len(w) <= 2:
+            continue
+        norm = _normalize_token(w)
+        if norm not in _STOPWORDS and len(norm) > 2:
+            tokens.add(norm)
+    return tokens
 
 
 def _has_negation(text: str) -> bool:
@@ -50,6 +91,20 @@ def _split_claims(answer: str) -> List[str]:
             s = sent.strip()
             if len(s) >= 8:
                 claims.append(s)
+    if len(claims) > 1:
+        filtered: List[str] = []
+        for c in claims:
+            # Skip non-factual colon-terminated list lead-ins (e.g., "Based on the policy, the rules include:")
+            is_lead_in = (
+                c.endswith(":")
+                and not _NUMBER_RE.search(c)
+                and not _has_negation(c)
+                and not (set(_WORD_RE.findall(c.lower())) & _ABSOLUTE_WORDS)
+            )
+            if not is_lead_in:
+                filtered.append(c)
+        if filtered:
+            return filtered
     return claims
 
 
@@ -72,7 +127,7 @@ def verify_grounding(answer: str, retrieved_chunks: List[Dict[str, Any]]) -> Dic
             "verification_errors": [],
         }
 
-    if _REFUSAL_PHRASE in cleaned_answer.lower():
+    if is_safe_refusal(cleaned_answer):
         return {
             "grounded": True,
             "verification_status": "SUPPORTED",

@@ -198,8 +198,9 @@ def execute_guarded_chat(
     )
     matched_chunks = retrieval_res.get("results", [])
     best_score = max((c.get("score", 0.0) for c in matched_chunks), default=0.0)
+    has_hybrid_rescue = any(c.get("hybrid_rescued") for c in matched_chunks)
 
-    if not matched_chunks or best_score < active_threshold:
+    if not matched_chunks or (best_score < active_threshold and not has_hybrid_rescue):
         elapsed_ms = (time.perf_counter() - start_time) * 1000.0
         record_chat_event(
             query=safe_query_for_logs,
@@ -314,12 +315,21 @@ def execute_guarded_chat(
             },
         }
 
+    is_refusal = bool(output_validation.get("is_refusal"))
+    verified_citations = (
+        output_validation.get("verified_citations", [])
+        if (show_sources_config and not is_refusal)
+        else []
+    )
+    final_status = "insufficient_evidence" if is_refusal else "grounded"
+    final_retrieval_status = "insufficient_evidence" if is_refusal else "relevant_context_found"
+
     elapsed_ms = (time.perf_counter() - start_time) * 1000.0
     record_chat_event(
         query=safe_query_for_logs,
-        status="grounded",
+        status=final_status,
         response_time_ms=elapsed_ms,
-        sources_count=len(citations),
+        sources_count=len(verified_citations),
         best_score=best_score,
         model_used=model_name,
         pipeline_status={"input_guardrail": "passed", "rag": "passed", "grounding": "passed", "llm": "completed", "output_guardrail": "passed"},
@@ -328,8 +338,8 @@ def execute_guarded_chat(
         "success": True,
         "query": safe_query_for_logs,
         "answer": output_validation["sanitized_answer"],
-        "sources": effective_citations,
-        "retrieval_status": "relevant_context_found",
+        "sources": verified_citations,
+        "retrieval_status": final_retrieval_status,
         "model_used": model_name,
         "pipeline": {
             "input_guardrail": _stage("passed", checks=input_validation["checks"]),
