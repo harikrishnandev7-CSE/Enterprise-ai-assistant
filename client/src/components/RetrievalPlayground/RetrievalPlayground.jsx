@@ -111,12 +111,12 @@ export default function RetrievalPlayground() {
   }
 
   return (
-    <div style={{ padding: '32px', maxWidth: '1200px', margin: '0 auto' }}>
+    <div style={{ padding: '24px 28px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* ── Page Header ── */}
-      <div style={{ marginBottom: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-          <span style={{ fontSize: '24px' }}>⚡</span>
-          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+      <div style={{ marginBottom: '20px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+          <span style={{ fontSize: '20px' }}>⚡</span>
+          <h1 style={{ margin: 0, fontSize: '21px', fontWeight: 600, color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
             RAG Retrieval Playground
           </h1>
           <span

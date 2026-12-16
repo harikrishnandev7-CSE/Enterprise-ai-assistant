@@ -47,11 +47,22 @@ function App() {
   const [loginError, setLoginError] = useState(null)
   const [loginLoading, setLoginLoading] = useState(false)
   const [customerConfig, setCustomerConfig] = useState({
-    organization: 'Acme Corporation',
-    assistant_name: 'Acme Knowledge Assistant',
+    organization: 'Enterprise AI',
+    assistant_name: 'Enterprise AI Knowledge Assistant',
     domains: ['HR', 'Finance', 'IT'],
     grounding_threshold: 0.42,
   })
+
+  const normalizeBrandConfig = (cfg) => {
+    if (!cfg) return cfg
+    const isPlaceholderOrg = !cfg.organization || /acme/i.test(cfg.organization)
+    const isPlaceholderAssistant = !cfg.assistant_name || /acme/i.test(cfg.assistant_name)
+    return {
+      ...cfg,
+      organization: isPlaceholderOrg ? 'Enterprise AI' : cfg.organization,
+      assistant_name: isPlaceholderAssistant ? 'Enterprise AI Knowledge Assistant' : cfg.assistant_name,
+    }
+  }
 
   // Check if FastAPI backend is reachable
   const connectionStatus = useBackendStatus()
@@ -81,7 +92,7 @@ function App() {
       }
       try {
         const cfg = await getCustomerConfig()
-        setCustomerConfig(cfg)
+        setCustomerConfig(normalizeBrandConfig(cfg))
       } catch (err) {
         console.warn('Could not load customer config:', err)
       }
@@ -100,7 +111,7 @@ function App() {
       setAuthRequired(false)
       setLoginPassword('')
       const cfg = await getCustomerConfig().catch(() => null)
-      if (cfg) setCustomerConfig(cfg)
+      if (cfg) setCustomerConfig(normalizeBrandConfig(cfg))
     } catch (err) {
       setLoginError(err.message || 'Invalid credentials.')
     } finally {
@@ -125,8 +136,33 @@ function App() {
             gap: 14,
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 18, color: 'var(--color-text-primary)' }}>Enterprise AI Sign In</h2>
-          <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-muted)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: 'var(--color-brand)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#ffffff" />
+              </svg>
+            </div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: 'var(--color-text-primary)', lineHeight: 1.2 }}>
+                Enterprise AI
+              </h2>
+              <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', letterSpacing: '0.03em' }}>
+                Knowledge Assistant
+              </div>
+            </div>
+          </div>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-secondary)' }}>
             Sign in with your authorized workspace account.
           </p>
           {loginError && (

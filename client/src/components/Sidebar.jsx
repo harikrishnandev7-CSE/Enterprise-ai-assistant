@@ -30,7 +30,8 @@ const NAV_ITEMS = [
 
 export default function Sidebar({ activeNav, onNavChange, connectionStatus = 'connected', kbReady = true, customerConfig, isOpen = false, onClose }) {
   const isBackendConnected = connectionStatus === 'connected'
-  const orgName = customerConfig?.organization || 'ENTERPRISE AI'
+  const rawOrg = customerConfig?.organization
+  const brandName = !rawOrg || /acme/i.test(rawOrg) ? 'Enterprise AI' : rawOrg
   const subName = 'Knowledge Assistant'
 
   return (
@@ -54,34 +55,33 @@ export default function Sidebar({ activeNav, onNavChange, connectionStatus = 'co
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 20px',
+          padding: '0 16px',
           borderBottom: '1px solid var(--color-sidebar-border)',
           gap: '10px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
           <div
             style={{
               width: 28,
               height: 28,
               background: 'var(--color-brand)',
-              borderRadius: 6,
+              borderRadius: 7,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 14,
-              fontWeight: 700,
-              color: '#fff',
               flexShrink: 0,
             }}
           >
-            {orgName.charAt(0)}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#ffffff" />
+            </svg>
           </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--color-text-primary)', lineHeight: 1.2, letterSpacing: '0.04em' }}>
-              {orgName.toUpperCase()}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-text-primary)', lineHeight: 1.2, letterSpacing: '0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {brandName}
             </div>
-            <div style={{ fontSize: 10, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {subName}
             </div>
           </div>
@@ -138,8 +138,8 @@ export default function Sidebar({ activeNav, onNavChange, connectionStatus = 'co
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 10,
-                padding: '9px 12px',
+                gap: 9,
+                padding: '8px 10px',
                 borderRadius: 6,
                 border: 'none',
                 cursor: 'pointer',
@@ -148,8 +148,8 @@ export default function Sidebar({ activeNav, onNavChange, connectionStatus = 'co
                 background: isActive ? 'var(--color-accent-muted)' : 'transparent',
                 color: isActive ? 'var(--color-accent-hover)' : 'var(--color-text-secondary)',
                 fontFamily: 'inherit',
-                fontSize: 13,
-                fontWeight: isActive ? 600 : 400,
+                fontSize: 12.5,
+                fontWeight: isActive ? 600 : 500,
                 transition: 'background 0.15s ease, color 0.15s ease',
               }}
               onMouseEnter={(e) => {

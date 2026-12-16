@@ -7,14 +7,16 @@ import LoadingPipeline from './LoadingPipeline'
 
 
 export default function ChatView({ customerConfig }) {
-  const assistantName = customerConfig?.assistant_name || 'Acme Knowledge Assistant'
-  const organizationName = customerConfig?.organization || 'Acme Corporation'
+  const rawAssistant = customerConfig?.assistant_name
+  const rawOrg = customerConfig?.organization
+  const assistantName = !rawAssistant || /acme/i.test(rawAssistant) ? 'Enterprise AI Knowledge Assistant' : rawAssistant
+  const organizationName = !rawOrg || /acme/i.test(rawOrg) ? 'Enterprise AI' : rawOrg
 
   const [messages, setMessages] = useState([
     {
       id: 'welcome-msg',
       sender: 'ai',
-      text: `Hello! I am your ${assistantName} for ${organizationName}. I can answer questions about HR leave policies, finance expense guidelines, and IT security rules.\n\nAll responses are strictly grounded in approved company documentation.`,
+      text: `Hello! I am your ${assistantName} (${organizationName}). I can answer questions about HR leave policies, finance expense guidelines, and IT security rules.\n\nAll responses are strictly grounded in approved company documentation.`,
       sources: [],
       pipeline: null,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),

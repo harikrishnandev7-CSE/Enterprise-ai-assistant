@@ -61,10 +61,11 @@ export default function DashboardView({ onNavigate }) {
       style={{
         flex: 1,
         overflowY: 'auto',
-        padding: '32px 36px',
+        overflowX: 'hidden',
+        padding: '24px 28px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '28px',
+        gap: '20px',
         background: 'var(--color-bg-base)',
       }}
     >
@@ -75,9 +76,9 @@ export default function DashboardView({ onNavigate }) {
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '16px',
+          gap: '14px',
           borderBottom: '1px solid var(--color-border)',
-          paddingBottom: '20px',
+          paddingBottom: '16px',
         }}
       >
         <div>
@@ -112,10 +113,11 @@ export default function DashboardView({ onNavigate }) {
           </div>
           <h1
             style={{
-              fontSize: '24px',
-              fontWeight: 700,
+              fontSize: '21px',
+              fontWeight: 600,
               color: 'var(--color-text-primary)',
               letterSpacing: '-0.02em',
+              lineHeight: 1.25,
               margin: 0,
             }}
           >
@@ -123,7 +125,7 @@ export default function DashboardView({ onNavigate }) {
           </h1>
           <p
             style={{
-              fontSize: '13px',
+              fontSize: '12.5px',
               color: 'var(--color-text-secondary)',
               marginTop: '4px',
               marginBottom: 0,
@@ -210,8 +212,8 @@ export default function DashboardView({ onNavigate }) {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '16px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))',
+            gap: '14px',
           }}
         >
           {/* Card 1: Total Documents */}

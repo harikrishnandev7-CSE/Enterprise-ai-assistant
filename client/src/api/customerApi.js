@@ -4,7 +4,7 @@
  * Customer Configuration & FDE Simulation API endpoints (Phase 8).
  *
  * Provides:
- * - getCustomerConfig(): Read runtime customer configuration (Acme Corporation)
+ * - getCustomerConfig(): Read runtime configuration (Enterprise AI Knowledge Assistant)
  * - updateCustomerConfig(config): Update live settings (Top-K, Threshold, Org Name, etc.)
  * - getCustomerScenario(): Retrieve FDE scenario metadata, requirements, and feedback
  * - getCustomerDomains(): Retrieve active knowledge domains (HR, Finance, IT)

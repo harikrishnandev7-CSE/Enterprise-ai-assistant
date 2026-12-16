@@ -25,10 +25,10 @@ export default function MetricCard({
         background: 'var(--color-bg-surface)',
         border: '1px solid var(--color-border)',
         borderRadius: '10px',
-        padding: '18px 20px',
+        padding: '16px 18px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '12px',
+        gap: '10px',
         cursor: isClickable ? 'pointer' : 'default',
         transition: 'all 0.15s ease',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
@@ -52,10 +52,10 @@ export default function MetricCard({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span
           style={{
-            fontSize: '11px',
-            fontWeight: 700,
+            fontSize: '11.5px',
+            fontWeight: 600,
             textTransform: 'uppercase',
-            letterSpacing: '0.07em',
+            letterSpacing: '0.06em',
             color: 'var(--color-text-secondary)',
           }}
         >
@@ -85,11 +85,11 @@ export default function MetricCard({
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
         <span
           style={{
-            fontSize: '28px',
-            fontWeight: 800,
+            fontSize: '24px',
+            fontWeight: 700,
             color: 'var(--color-text-primary)',
-            letterSpacing: '-0.03em',
-            lineHeight: 1.1,
+            letterSpacing: '-0.025em',
+            lineHeight: 1.15,
           }}
         >
           {value !== undefined && value !== null ? value : '—'}

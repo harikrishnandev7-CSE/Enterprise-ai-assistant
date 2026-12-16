@@ -35,14 +35,16 @@
   --color-sidebar-border: #1e2335;
 
   /* Brand accent - a restrained blue-indigo */
+  --color-brand: #4f75ff;
+  --color-brand-hover: #6b8fff;
   --color-accent: #4f75ff;
   --color-accent-hover: #6b8fff;
   --color-accent-muted: rgba(79, 117, 255, 0.12);
 
   /* Text hierarchy */
-  --color-text-primary: #e8eaf0;
-  --color-text-secondary: #8b92a8;
-  --color-text-muted: #555d76;
+  --color-text-primary: #eef0f6;
+  --color-text-secondary: #98a0b8;
+  --color-text-muted: #757e99;
 
   /* Status colors */
   --color-success: #34d399;
@@ -55,13 +57,13 @@
   --color-border-subtle: #191d2a;
 
   /* Spacing scale */
-  --sidebar-width: 240px;
-  --header-height: 60px;
+  --sidebar-width: 232px;
+  --header-height: 56px;
 
   /* Typography */
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

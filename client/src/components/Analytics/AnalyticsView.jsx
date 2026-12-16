@@ -54,10 +54,11 @@ export default function AnalyticsView() {
       style={{
         flex: 1,
         overflowY: 'auto',
-        padding: '32px 36px',
+        overflowX: 'hidden',
+        padding: '24px 28px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '28px',
+        gap: '20px',
         background: 'var(--color-bg-base)',
       }}
     >

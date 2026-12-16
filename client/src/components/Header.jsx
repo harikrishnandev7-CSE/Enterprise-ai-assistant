@@ -83,30 +83,34 @@ function Header({ title, connectionStatus, customerConfig, onToggleSidebar }) {
         )}
         <h1
           style={{
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: 600,
             color: 'var(--color-text-primary)',
             letterSpacing: '-0.01em',
             margin: 0,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
           }}
         >
           {title}
         </h1>
-        {customerConfig?.organization && (
-          <span
-            style={{
-              fontSize: '11px',
-              fontWeight: 600,
-              padding: '2px 8px',
-              borderRadius: '4px',
-              background: 'rgba(99, 102, 241, 0.1)',
-              color: '#818cf8',
-              border: '1px solid rgba(99, 102, 241, 0.25)',
-            }}
-          >
-            🏢 {customerConfig.organization}
-          </span>
-        )}
+        <span
+          style={{
+            fontSize: '11px',
+            fontWeight: 500,
+            padding: '2px 8px',
+            borderRadius: '4px',
+            background: 'rgba(79, 117, 255, 0.1)',
+            color: '#8aa4ff',
+            border: '1px solid rgba(79, 117, 255, 0.25)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {!customerConfig?.organization || /acme/i.test(customerConfig.organization)
+            ? 'Enterprise AI'
+            : customerConfig.organization}
+        </span>
       </div>
 
       {/* Backend connection status indicator */}
