@@ -25,8 +25,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.services.storage_utils import atomic_write_text
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-USERS_FILE = BASE_DIR / "data" / "users.json"
+from app.config.storage import USERS_FILE
 _users_lock = threading.Lock()
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(32)
 _BEARER_SCHEME = HTTPBearer(auto_error=False)

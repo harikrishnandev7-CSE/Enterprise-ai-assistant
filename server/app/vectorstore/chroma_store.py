@@ -28,9 +28,9 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 import threading
 
+from app.config.storage import CHROMA_DATA_DIR
+
 # ── Paths ────────────────────────────────────────────────────────────────────
-BASE_DIR = Path(__file__).resolve().parents[2]   # server/
-CHROMA_DATA_DIR = BASE_DIR / "data" / "chroma"
 CHROMA_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 COLLECTION_NAME = "enterprise_knowledge_base"

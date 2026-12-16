@@ -27,8 +27,7 @@ from app.services.storage_utils import atomic_write_text
 logger = logging.getLogger("enterprise_ai.customer_config")
 _config_lock = threading.Lock()
 
-BASE_DIR = Path(__file__).resolve().parents[2]  # server/
-CONFIG_FILE = BASE_DIR / "data" / "customer_config.json"
+from app.config.storage import CUSTOMER_CONFIG_FILE as CONFIG_FILE
 
 DEFAULT_CONFIG: Dict[str, Any] = {
     "organization": "Acme Corporation",
@@ -192,42 +191,42 @@ def save_customer_config(new_config: Dict[str, Any]) -> Dict[str, Any]:
         else:
             current = dict(DEFAULT_CONFIG)
 
-    # Validate and sanitize values
-    if "organization" in new_config and str(new_config["organization"]).strip():
-        current["organization"] = str(new_config["organization"]).strip()
+        # Validate and sanitize values
+        if "organization" in new_config and str(new_config["organization"]).strip():
+            current["organization"] = str(new_config["organization"]).strip()
 
-    if "assistant_name" in new_config and str(new_config["assistant_name"]).strip():
-        current["assistant_name"] = str(new_config["assistant_name"]).strip()
+        if "assistant_name" in new_config and str(new_config["assistant_name"]).strip():
+            current["assistant_name"] = str(new_config["assistant_name"]).strip()
 
-    if "max_input_length" in new_config:
-        try:
-            val = int(new_config["max_input_length"])
-            current["max_input_length"] = max(100, min(10000, val))
-        except (ValueError, TypeError):
-            pass
+        if "max_input_length" in new_config:
+            try:
+                val = int(new_config["max_input_length"])
+                current["max_input_length"] = max(100, min(10000, val))
+            except (ValueError, TypeError):
+                pass
 
-    if "rag_top_k" in new_config:
-        try:
-            val = int(new_config["rag_top_k"])
-            current["rag_top_k"] = max(1, min(10, val))
-        except (ValueError, TypeError):
-            pass
+        if "rag_top_k" in new_config:
+            try:
+                val = int(new_config["rag_top_k"])
+                current["rag_top_k"] = max(1, min(10, val))
+            except (ValueError, TypeError):
+                pass
 
-    if "grounding_threshold" in new_config:
-        try:
-            val = float(new_config["grounding_threshold"])
-            current["grounding_threshold"] = round(max(0.0, min(1.0, val)), 4)
-        except (ValueError, TypeError):
-            pass
+        if "grounding_threshold" in new_config:
+            try:
+                val = float(new_config["grounding_threshold"])
+                current["grounding_threshold"] = round(max(0.0, min(1.0, val)), 4)
+            except (ValueError, TypeError):
+                pass
 
-    if "allow_unknown_answers" in new_config:
-        current["allow_unknown_answers"] = bool(new_config["allow_unknown_answers"])
+        if "allow_unknown_answers" in new_config:
+            current["allow_unknown_answers"] = bool(new_config["allow_unknown_answers"])
 
-    if "show_sources" in new_config:
-        current["show_sources"] = bool(new_config["show_sources"])
+        if "show_sources" in new_config:
+            current["show_sources"] = bool(new_config["show_sources"])
 
-    if "domains" in new_config and isinstance(new_config["domains"], list):
-        current["domains"] = [str(d).strip() for d in new_config["domains"] if str(d).strip()]
+        if "domains" in new_config and isinstance(new_config["domains"], list):
+            current["domains"] = [str(d).strip() for d in new_config["domains"] if str(d).strip()]
 
         atomic_write_text(CONFIG_FILE, json.dumps(current, indent=2, ensure_ascii=False))
         logger.info("Saved updated customer configuration: %s", current)

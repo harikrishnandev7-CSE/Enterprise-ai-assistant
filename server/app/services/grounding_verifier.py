@@ -147,14 +147,26 @@ def verify_grounding(answer: str, retrieved_chunks: List[Dict[str, Any]]) -> Dic
 
         # Check contradiction against most similar evidence sentence
         c_tokens = _content_tokens(claim)
+        c_topic = c_tokens - _NEGATION_WORDS
         claim_neg = _has_negation(claim)
         contradicted = False
         for ev_sent in evidence_sentences:
             ev_tokens = _content_tokens(ev_sent)
-            if not c_tokens or not ev_tokens:
+            ev_topic = ev_tokens - _NEGATION_WORDS
+            if not c_topic or not ev_topic:
                 continue
-            overlap = len(c_tokens & ev_tokens) / max(1, min(len(c_tokens), len(ev_tokens)))
-            if overlap >= 0.5 and _has_negation(ev_sent) != claim_neg:
+            if _has_negation(ev_sent) == claim_neg:
+                continue
+            shared = c_topic & ev_topic
+            if len(shared) < 2:
+                continue
+            c_cov = len(shared) / len(c_topic)
+            ev_cov = len(shared) / len(ev_topic)
+            same_subject_and_attribute = (
+                (c_cov >= 0.6 and ev_cov >= 0.6)
+                or (max(c_cov, ev_cov) >= 0.8 and min(c_cov, ev_cov) >= 0.25)
+            )
+            if same_subject_and_attribute:
                 contradicted = True
                 contradictory_claims.append(claim)
                 reasons.append("Claim polarity contradicts retrieved evidence.")

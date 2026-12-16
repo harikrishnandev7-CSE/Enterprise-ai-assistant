@@ -17,8 +17,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-BASE_DIR = Path(__file__).resolve().parents[2]  # server/
-DEFAULT_PROCESSED_DIR = BASE_DIR / "data" / "processed"
+from app.config.storage import PROCESSED_DIR as DEFAULT_PROCESSED_DIR
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 

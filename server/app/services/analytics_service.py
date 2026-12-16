@@ -26,10 +26,7 @@ from app.services.customer_config_service import get_customer_config
 from app.services.pii_service import scan_and_mask_pii
 from app.services.storage_utils import atomic_write_text
 
-BASE_DIR = Path(__file__).resolve().parents[2]   # server/
-DATA_DIR = BASE_DIR / "data"
-PROCESSED_DIR = DATA_DIR / "processed"
-ANALYTICS_FILE = DATA_DIR / "analytics.json"
+from app.config.storage import ANALYTICS_FILE, DATA_DIR, PROCESSED_DIR
 
 _lock = threading.Lock()
 _in_memory_events: List[Dict[str, Any]] = []

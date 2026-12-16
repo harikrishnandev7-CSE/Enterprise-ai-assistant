@@ -116,6 +116,41 @@ class TestPhase2Guardrails(unittest.TestCase):
         self.assertEqual(partial["verification_status"], "PARTIAL")
         self.assertFalse(verify_grounding("Employees receive free helicopter rides.", [])["grounded"])
 
+    def test_d2_grounding_unrelated_negation_vs_contradiction(self):
+        policy_chunks = [
+            {
+                "document_id": "doc-hr-leave",
+                "chunk_id": "leave-policy-001",
+                "source": "leave-policy.txt",
+                "domain": "HR",
+                "page": 1,
+                "score": 0.72,
+                "security_status": "CLEAN",
+                "trust_level": "untrusted_evidence",
+                "text": (
+                    "Full-time employees are entitled to 12 days of paid casual leave per calendar year. "
+                    "Casual leave cannot be carried forward. "
+                    "Casual leave cannot be encashed."
+                ),
+            }
+        ]
+        # Case 1: Unrelated negation (carry-forward / encashment) must NOT contradict entitlement
+        entitlement = verify_grounding("Employees receive 12 days of casual leave per year.", policy_chunks)
+        self.assertTrue(entitlement["grounded"])
+        self.assertEqual(entitlement["verification_status"], "SUPPORTED")
+
+        # Case 2: Genuine contradiction on carry-forward
+        carry_forward_contra = verify_grounding(
+            "Casual leave can be carried forward to the next year.", policy_chunks
+        )
+        self.assertFalse(carry_forward_contra["grounded"])
+        self.assertEqual(carry_forward_contra["verification_status"], "CONTRADICTED")
+
+        # Case 3: Genuine contradiction on entitlement
+        entitlement_contra = verify_grounding("Employees do not receive casual leave.", policy_chunks)
+        self.assertFalse(entitlement_contra["grounded"])
+        self.assertEqual(entitlement_contra["verification_status"], "CONTRADICTED")
+
     def test_e_citation_integrity(self):
         valid_cit = [{"document_id": "doc-hr-1", "chunk_id": "leave-policy-001", "source": "leave-policy.txt", "page": 1}]
         self.assertTrue(verify_citations(valid_cit, SAMPLE_CHUNKS, "12 casual leave days")["valid"])

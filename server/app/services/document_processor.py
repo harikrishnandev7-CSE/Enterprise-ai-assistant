@@ -29,6 +29,7 @@ from typing import List, Dict, Any, Optional
 
 from pypdf import PdfReader
 
+from app.config.storage import BASE_DIR, PROCESSED_DIR, UPLOADS_DIR
 from app.services.chunker import create_chunks, create_page_aware_chunks, make_document_slug
 from app.services.embedding_service import get_embeddings
 from app.services.bm25_service import invalidate_bm25_cache
@@ -44,10 +45,6 @@ ALLOWED_EXTENSIONS  = {".pdf", ".txt"}
 ALLOWED_MIME_TYPES  = {"application/pdf", "text/plain"}
 
 # ── Storage paths ─────────────────────────────────────────────────────────────
-BASE_DIR       = Path(__file__).resolve().parents[2]   # server/
-UPLOADS_DIR    = BASE_DIR / "data" / "uploads"
-PROCESSED_DIR  = BASE_DIR / "data" / "processed"
-
 # Ensure the directories exist
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
